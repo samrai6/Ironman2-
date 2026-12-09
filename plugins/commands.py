@@ -144,80 +144,51 @@ def ensure_skr_updates_caption(caption):
     return f"{caption.rstrip()}\n\n{link}" if caption.strip() else link
 
 def build_file_metadata(file_name, file_caption):
-    """Read technical details from the indexed filename and saved source caption."""
+    """Extract technical metadata from indexed filename and saved database caption."""
     source = f"{file_name or ''}\n{file_caption or ''}"
     plain = re.sub(r"<[^>]+>", " ", source)
     plain = re.sub(r"&nbsp;|&#160;", " ", plain, flags=re.IGNORECASE)
     plain = re.sub(r"\s+", " ", plain).strip()
-
-    resolution_match = re.search(r"\b(2160|1440|1080|720|576|540|480|360)p\b", plain, re.IGNORECASE)
-    resolution = f"{resolution_match.group(1)}p" if resolution_match else ""
-
-    codec = ""
-    if re.search(r"\b(hevc|h[.]?265|x265)\b", plain, re.IGNORECASE):
-        codec = "HEVC"
-    elif re.search(r"\b(avc|h[.]?264|x264)\b", plain, re.IGNORECASE):
-        codec = "AVC"
-    bit_depth = "10bit" if re.search(r"\b(10[ -]?bit|10bit)\b", plain, re.IGNORECASE) else ""
-
+    match = re.search(r"\b(2160|1440|1080|720|576|540|480|360)p\b", plain, re.IGNORECASE)
+    resolution = f"{match.group(1)}p" if match else ""
+    codec = "HEVC" if re.search(r"\b(hevc|h[.]?265|x265)\b", plain, re.I) else ("AVC" if re.search(r"\b(avc|h[.]?264|x264)\b", plain, re.I) else "")
+    bit_depth = "10bit" if re.search(r"\b10[ -]?bit\b", plain, re.I) else ""
     duration = ""
-    duration_match = re.search(
-        r"duration\s*[:：]\s*(\d{1,2}:\d{2}:\d{2}|\d{1,2}\s*h(?:ours?)?\s*\d{1,2}\s*m(?:in(?:s|utes?)?)?\s*\d{1,2}\s*s?)",
-        plain, re.IGNORECASE
-    )
-    if duration_match:
-        raw_duration = duration_match.group(1)
-        clock = re.search(r"^(\d{1,2}):(\d{2}):(\d{2})$", raw_duration)
-        if clock:
-            duration = f"{int(clock.group(1)):02}:{clock.group(2)}:{clock.group(3)}"
-        else:
-            parts = re.search(r"(\d{1,2})\s*h.*?(\d{1,2})\s*m.*?(\d{1,2})\s*s?", raw_duration, re.IGNORECASE)
-            if parts:
-                duration = f"{int(parts.group(1)):02}:{int(parts.group(2)):02}:{int(parts.group(3)):02}"
-
+    dm = re.search(r"duration\s*[:：]\s*(\d{1,2}:\d{2}:\d{2})", plain, re.I)
+    if dm:
+        h, m, s = dm.group(1).split(":")
+        duration = f"{int(h):02}:{m}:{s}"
     languages = ""
-    audio_match = re.search(r"(?:audio(?:\s+languages?)?|languages?)\s*[:：]\s*([^\n<]+)", file_caption or "", re.IGNORECASE)
-    if audio_match:
-        languages = re.sub(r"\s*[•|].*$", "", audio_match.group(1)).strip(" :-")
+    am = re.search(r"(?:audio(?:\s+languages?)?|languages?)\s*[:：]\s*([^\n<]+)", file_caption or "", re.I)
+    if am:
+        languages = re.sub(r"\s*[•|].*$", "", am.group(1)).strip(" :-")
         languages = re.sub(r"\s*,\s*", ", ", languages)
     else:
-        # If the saved caption has no Audio field, infer languages from the indexed filename.
-        known_languages = [
-            "Hindi", "Kannada", "English", "Tamil", "Telugu", "Malayalam",
-            "Bengali", "Marathi", "Punjabi", "Gujarati", "Urdu", "Japanese",
-            "Korean", "Chinese", "Arabic", "Spanish", "French", "German",
-            "Russian", "Indonesian", "Thai", "Turkish", "Portuguese"
-        ]
-        filename_text = re.sub(r"[._+\-]+", " ", file_name or "")
-        detected = [
-            language for language in known_languages
-            if re.search(rf"\b{re.escape(language)}\b", filename_text, re.IGNORECASE)
-        ]
-        if detected:
-            languages = " + ".join(detected)
-
-    first_line = " ".join(part for part in (resolution, codec, bit_depth) if part)
-    details = []
-    if first_line or duration:
-        details.append("🎬 " + " ".join(part for part in (first_line, f"⏳ {duration}" if duration else "") if part))
+        known = ["Hindi", "Kannada", "English", "Tamil", "Telugu", "Malayalam", "Bengali", "Marathi", "Punjabi", "Gujarati", "Urdu", "Japanese", "Korean", "Chinese", "Arabic", "Spanish", "French", "German", "Russian", "Indonesian", "Thai", "Turkish", "Portuguese"]
+        name = re.sub(r"[._+\-]+", " ", file_name or "")
+        found = [lang for lang in known if re.search(rf"\b{re.escape(lang)}\b", name, re.I)]
+        if found:
+            languages = " + ".join(found)
+    lines = []
+    tech = " ".join(x for x in (resolution, codec, bit_depth) if x)
+    if tech or duration:
+        lines.append("🎬 " + " ".join(x for x in (tech, f"⏳ {duration}" if duration else "") if x))
     if languages:
-        details.append(f"🔊 Audio : {languages}")
-    return "\n".join(details)
+        lines.append(f"🔊 Audio : {languages}")
+    return "\n".join(lines)
 
 
 def add_file_metadata(caption, file_name, file_caption):
-    """Insert extracted metadata below the filename without downloading the media."""
     metadata = build_file_metadata(file_name, file_caption)
     caption = caption or (file_name or "")
-    if not metadata:
-        return caption
-    if metadata.casefold() in caption.casefold():
+    if not metadata or metadata.casefold() in caption.casefold():
         return caption
     if "</b>" in caption:
         return caption.replace("</b>", "</b>\n\n" + metadata, 1)
     if "</code>" in caption:
         return caption.replace("</code>", "</code>\n\n" + metadata, 1)
     return f"{caption.rstrip()}\n\n{metadata}" if caption.strip() else metadata
+
 
 @Client.on_message(filters.command("start") & filters.incoming)
 async def start(client, message):
