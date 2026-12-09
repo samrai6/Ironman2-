@@ -259,7 +259,7 @@ def extract_media_info(filename: str, caption: str):
 def is_kannada_single_language(filename: str, caption: str) -> bool:
     """Accept only explicit Kannada-only filename/caption language tags."""
     text = f"{filename or ''} {caption or ''}".lower()
-    if re.search(r"\\b(?:dual\\s*audio|multi[\\s-]*(?:audio|language)|multi[- ]?lang)\\b", text, re.IGNORECASE):
+    if re.search(r"\b(?:dual\s*audio|multi[\s-]*(?:audio|language)|multi[- ]?lang)\b", text, re.IGNORECASE):
         return False
 
     if not re.search(r"(?<![a-z])(?:kan|kannada)(?![a-z])", text, re.IGNORECASE):
@@ -337,7 +337,7 @@ async def process_and_send_update(
         logger.exception(f"Processing failed in process_and_send_update: {e}")
 
 async def _process_with_lock(bot, filename, caption, media_info, base_name, processed, collection=None, channel_id=None, pending=None):
-    collection = collection or collection
+    collection = collection or db.movie_updates
     channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
     pending = pending if pending is not None else pending_updates
     movie_doc = await collection.find_one({"_id": base_name})
@@ -411,8 +411,8 @@ async def _process_with_lock(bot, filename, caption, media_info, base_name, proc
         schedule_update(bot, base_name, collection=collection, channel_id=channel_id, pending=pending)
 
 async def send_movie_update(bot, base_name, collection=None, channel_id=None):
-    collection = collection or collection
-    channel_id = channel_id if channel_id is None else channel_id
+    collection = collection or db.movie_updates
+    channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
     max_retries = 3
     base_delay = 5
     for attempt in range(max_retries):
@@ -465,8 +465,8 @@ async def send_movie_update(bot, base_name, collection=None, channel_id=None):
     return None
 
 async def update_movie_message(bot, base_name, collection=None, channel_id=None):
-    collection = collection or collection
-    channel_id = channel_id if channel_id is None else channel_id
+    collection = collection or db.movie_updates
+    channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
     try:
         movie_doc = await collection.find_one({"_id": base_name})
         if not movie_doc:
