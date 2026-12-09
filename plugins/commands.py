@@ -25,7 +25,9 @@ logging.basicConfig(level=logging.ERROR)
 logger = logging.getLogger(__name__)
 
 TIMEZONE = "Asia/Kolkata"
-BATCH_FILES = {}\n\n
+BATCH_FILES = {}
+
+
 PM_FSUB_PENDING = {}
 
 @Client.on_message(filters.private & filters.command("fsb") & filters.user(ADMINS))
