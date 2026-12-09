@@ -6,7 +6,7 @@ from collections import defaultdict
 from plugins.Dreamxfutures.Imdbposter import get_movie_detailsx, fetch_image, get_movie_details
 from database.users_chats_db import db
 from pyrogram import Client, filters, enums
-from info import CHANNELS, MOVIE_UPDATE_CHANNEL, LINK_PREVIEW, ABOVE_PREVIEW, BAD_WORDS, LANDSCAPE_POSTER, TMDB_POSTER
+from info import CHANNELS, MOVIE_UPDATE_CHANNEL, KANNADA_MOVIE_UPDATE_CHANNEL, LINK_PREVIEW, ABOVE_PREVIEW, BAD_WORDS, LANDSCAPE_POSTER, TMDB_POSTER
 from Script import script
 from database.ia_filterdb import save_file
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
@@ -87,6 +87,9 @@ EP_ONLY_RANGE = re.compile(r'\b(?:EP|Episode)0*(\d{1,3})\s*-\s*0*(\d{1,3})\b',re
 MEDIA_FILTER = filters.document | filters.video | filters.audio
 locks = defaultdict(asyncio.Lock)
 pending_updates = {}
+# Independent state for the Kannada-only notification pipeline.
+kannada_locks = defaultdict(asyncio.Lock)
+kannada_pending_updates = {}
 error_tmdb = False
 
 def clean_mentions_links(text: str) -> str:
@@ -122,15 +125,20 @@ def extract_season_episode(filename: str) -> Tuple[Optional[int], Optional[str]]
             return season, ep
     return None, None
 
-def schedule_update(bot, base_name, delay=5):
-    if handle := pending_updates.get(base_name):
+def schedule_update(bot, base_name, delay=5, collection=None, channel_id=None, pending=None):
+    collection = collection or db.movie_updates
+    channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
+    pending = pending if pending is not None else pending_updates
+    if handle := pending.get(base_name):
         if not handle.cancelled():
             handle.cancel()
-    
+
     loop = asyncio.get_event_loop()
-    pending_updates[base_name] = loop.call_later(
+    pending[base_name] = loop.call_later(
         delay,
-        lambda: asyncio.create_task(update_movie_message(bot, base_name))
+        lambda: asyncio.create_task(
+            update_movie_message(bot, base_name, collection, channel_id)
+        )
     )
 def extract_media_info(filename: str, caption: str):
     filename = normalize(clean_mentions_links(filename).title())
@@ -248,6 +256,22 @@ def extract_media_info(filename: str, caption: str):
     }
 
 
+def is_kannada_single_language(filename: str, caption: str) -> bool:
+    """Accept only explicit Kannada-only filename/caption language tags."""
+    text = f"{filename or ''} {caption or ''}".lower()
+    if re.search(r"\\b(?:dual\\s*audio|multi[\\s-]*(?:audio|language)|multi[- ]?lang)\\b", text, re.IGNORECASE):
+        return False
+
+    if not re.search(r"(?<![a-z])(?:kan|kannada)(?![a-z])", text, re.IGNORECASE):
+        return False
+
+    other_language_patterns = (
+        r"(?<![a-z])(?:hin|hindi|tam|tamil|tel|telugu|mal|malayalam|eng|english|"
+        r"pun|punjabi|ben|bengali|mar|marathi|guj|gujarati|urd|urdu|kor|korean|jpn|japanese)(?![a-z])"
+    )
+    return not re.search(other_language_patterns, text, re.IGNORECASE)
+
+
 @Client.on_message(filters.chat(CHANNELS) & MEDIA_FILTER)
 async def media_handler(bot, message):
     media = next(
@@ -264,31 +288,59 @@ async def media_handler(bot, message):
     if not success:
         return
 
+    filename = media.file_name or ""
+    caption = media.caption or ""
+
+    # Existing all-language workflow remains independently controlled.
     try:
         if await db.movie_update_status(bot.me.id):
-            await process_and_send_update(bot, media.file_name, media.caption)
+            await process_and_send_update(bot, filename, caption)
     except Exception:
-        logger.exception("Error processing media")
+        logger.exception("Error processing regular movie update")
 
-async def process_and_send_update(bot, filename, caption):
+    # Kannada-only workflow has its own toggle, collection, locks and destination.
     try:
+        if await db.kannada_movie_update_status(bot.me.id):
+            if is_kannada_single_language(filename, caption):
+                await process_and_send_update(
+                    bot, filename, caption,
+                    collection=db.kannada_movie_updates,
+                    channel_id=KANNADA_MOVIE_UPDATE_CHANNEL,
+                    lock_store=kannada_locks,
+                    pending=kannada_pending_updates
+                )
+    except Exception:
+        logger.exception("Error processing Kannada-only movie update")
+
+
+async def process_and_send_update(
+    bot, filename, caption, collection=None, channel_id=None,
+    lock_store=None, pending=None
+):
+    try:
+        collection = collection or db.movie_updates
+        channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
+        lock_store = lock_store if lock_store is not None else locks
+        pending = pending if pending is not None else pending_updates
         media_info = extract_media_info(filename, caption)
         base_name = media_info["base_name"]
         processed = media_info["processed"]
 
-        lock = locks[base_name]
-        async with lock:
-            await _process_with_lock(bot, filename, caption, media_info, base_name, processed)
+        async with lock_store[base_name]:
+            await _process_with_lock(
+                bot, filename, caption, media_info, base_name, processed,
+                collection, channel_id, pending
+            )
     except PyMongoError as e:
         logger.error(f"Database error in process_and_send_update: {e}")
     except Exception as e:
         logger.exception(f"Processing failed in process_and_send_update: {e}")
 
-async def _process_with_lock(bot, filename, caption, media_info, base_name, processed):
-    if not hasattr(db, 'movie_updates'):
-        db.movie_updates = db.db.movie_updates
-
-    movie_doc = await db.movie_updates.find_one({"_id": base_name})
+async def _process_with_lock(bot, filename, caption, media_info, base_name, processed, collection=None, channel_id=None, pending=None):
+    collection = collection or collection
+    channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
+    pending = pending if pending is not None else pending_updates
+    movie_doc = await collection.find_one({"_id": base_name})
     error_tmdb=False
     file_data = {
         "filename": filename,
@@ -334,36 +386,38 @@ async def _process_with_lock(bot, filename, caption, media_info, base_name, proc
             "is_backdrop": details.get("backdrop_url")
         }
         try:
-            await db.movie_updates.insert_one(movie_doc)
-            await send_movie_update(bot, base_name)
-            movie_doc = await db.movie_updates.find_one({"_id": base_name})
+            await collection.insert_one(movie_doc)
+            await send_movie_update(bot, base_name, collection, channel_id)
+            movie_doc = await collection.find_one({"_id": base_name})
         except DuplicateKeyError:
-            movie_doc = await db.movie_updates.find_one({"_id": base_name})
+            movie_doc = await collection.find_one({"_id": base_name})
             if movie_doc:
                 if any(f["filename"] == filename for f in movie_doc["files"]):
                     return
-                await db.movie_updates.update_one(
+                await collection.update_one(
                     {"_id": base_name},
                     {"$push": {"files": file_data}}
                 )
                 movie_doc["files"].append(file_data)
-                schedule_update(bot, base_name)
+                schedule_update(bot, base_name, collection=collection, channel_id=channel_id, pending=pending)
     else:
         if any(f["filename"] == filename for f in movie_doc["files"]):
             return
-        await db.movie_updates.update_one(
+        await collection.update_one(
             {"_id": base_name},
             {"$push": {"files": file_data}}
         )
         movie_doc["files"].append(file_data)
-        schedule_update(bot, base_name)
+        schedule_update(bot, base_name, collection=collection, channel_id=channel_id, pending=pending)
 
-async def send_movie_update(bot, base_name):
+async def send_movie_update(bot, base_name, collection=None, channel_id=None):
+    collection = collection or collection
+    channel_id = channel_id if channel_id is None else channel_id
     max_retries = 3
     base_delay = 5
     for attempt in range(max_retries):
         try:
-            movie_doc = await db.movie_updates.find_one({"_id": base_name})
+            movie_doc = await collection.find_one({"_id": base_name})
             if not movie_doc:
                 return None
 
@@ -378,7 +432,7 @@ async def send_movie_update(bot, base_name):
             if movie_doc.get("poster_url") and not LINK_PREVIEW:
                 resized_poster = await fetch_image(movie_doc["poster_url"], size)
                 msg = await bot.send_photo(
-                    chat_id=MOVIE_UPDATE_CHANNEL,
+                    chat_id=channel_id,
                     photo=resized_poster,
                     caption=text,
                     reply_markup=buttons,
@@ -387,7 +441,7 @@ async def send_movie_update(bot, base_name):
                 is_photo = True
             else:
                 send_params = {
-                    "chat_id": MOVIE_UPDATE_CHANNEL,
+                    "chat_id": channel_id,
                     "text": text,
                     "reply_markup": buttons,
                     "parse_mode": enums.ParseMode.HTML
@@ -397,7 +451,7 @@ async def send_movie_update(bot, base_name):
                 msg = await bot.send_message(**send_params)
                 is_photo = False
 
-            await db.movie_updates.update_one(
+            await collection.update_one(
                 {"_id": base_name},
                 {"$set": {"message_id": msg.id, "is_photo": is_photo}}
             )
@@ -410,9 +464,11 @@ async def send_movie_update(bot, base_name):
             break
     return None
 
-async def update_movie_message(bot, base_name):
+async def update_movie_message(bot, base_name, collection=None, channel_id=None):
+    collection = collection or collection
+    channel_id = channel_id if channel_id is None else channel_id
     try:
-        movie_doc = await db.movie_updates.find_one({"_id": base_name})
+        movie_doc = await collection.find_one({"_id": base_name})
         if not movie_doc:
             return
 
@@ -428,13 +484,13 @@ async def update_movie_message(bot, base_name):
         is_photo = movie_doc.get("is_photo", False)
 
         if not message_id:
-            await send_movie_update(bot, base_name)
+            await send_movie_update(bot, base_name, collection, channel_id)
             return
 
         try:
             if is_photo:
                 await bot.edit_message_caption(
-                    chat_id=MOVIE_UPDATE_CHANNEL,
+                    chat_id=channel_id,
                     message_id=message_id,
                     caption=text,
                     reply_markup=buttons,
@@ -442,7 +498,7 @@ async def update_movie_message(bot, base_name):
                 )
             else:
                 await bot.edit_message_text(
-                    chat_id=MOVIE_UPDATE_CHANNEL,
+                    chat_id=channel_id,
                     message_id=message_id,
                     text=text,
                     reply_markup=buttons,
@@ -457,17 +513,17 @@ async def update_movie_message(bot, base_name):
         except Exception:
             try:
                 await bot.delete_messages(
-                    chat_id=MOVIE_UPDATE_CHANNEL,
+                    chat_id=channel_id,
                     message_ids=message_id
                 )
-                await db.movie_updates.update_one(
+                await collection.update_one(
                     {"_id": base_name},
                     {"$set": {"message_id": None, "is_photo": False}}
                 )
             except Exception as e:
                 logger.error(f"Error during message deletion/update in recovery: {e}")
                 pass
-            await send_movie_update(bot, base_name)
+            await send_movie_update(bot, base_name, collection, channel_id)
     except Exception as e:
         logger.error(f"Failed to update movie message for {base_name}: {e}")
 

@@ -19,6 +19,7 @@ class Database:
         self.codes = self.db.codes
         self.filename_col = self.db.filename
         self.movie_updates = self.db.movie_updates
+        self.kannada_movie_updates = self.db.kannada_movie_updates
         self.connection = self.db.connections
 
     async def add_name(self, filename):
@@ -431,6 +432,12 @@ class Database:
 
     async def update_movie_update_status(self, bot_id, enable):
         await self.update_bot_setting(bot_id, 'MOVIE_UPDATE_NOTIFICATION', enable)
+
+    async def kannada_movie_update_status(self, bot_id):
+        return await self.get_bot_setting(bot_id, 'KANNADA_MOVIE_UPDATE_NOTIFICATION', KANNADA_MOVIE_UPDATE_NOTIFICATION)
+
+    async def update_kannada_movie_update_status(self, bot_id, enable):
+        await self.update_bot_setting(bot_id, 'KANNADA_MOVIE_UPDATE_NOTIFICATION', enable)
 
     async def maintenance_status(self, bot_id):
         return await self.get_bot_setting(bot_id, 'MAINTENANCE', MAINTENANCE)

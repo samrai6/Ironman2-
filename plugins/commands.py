@@ -1165,6 +1165,26 @@ async def set_movie_update_notification(client, message):
         logger.error(f"Error in set_movie_update_notification: {e}")
         await message.reply_text(f"<b>❗ An error occurred: {e}</b>")
 
+@Client.on_message(filters.private & filters.command("kannada_update") & filters.user(ADMINS))
+async def set_kannada_movie_update_notification(client, message):
+    bot_id = client.me.id
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) < 2 or parts[1].strip().lower() not in ("on", "off", "true", "false"):
+        await message.reply_text("<b>💔 Usage: /kannada_update on</b> or <b>/kannada_update off</b>")
+        return
+
+    enable_status = parts[1].strip().lower() in ("on", "true")
+    try:
+        await db.update_kannada_movie_update_status(bot_id, enable_status)
+        response_text = (
+            "<b>ᴋᴀɴɴᴀᴅᴀ ᴍᴏᴠɪᴇ ᴜᴘᴅᴀᴛᴇꜱ ᴇɴᴀʙʟᴇᴅ ✅</b>" if enable_status
+            else "<b>ᴋᴀɴɴᴀᴅᴀ ᴍᴏᴠɪᴇ ᴜᴘᴅᴀᴛᴇꜱ ᴅɪꜱᴀʙʟᴇᴅ ❌</b>"
+        )
+        await message.reply_text(response_text)
+    except Exception as e:
+        logger.error(f"Error in set_kannada_movie_update_notification: {e}")
+        await message.reply_text(f"<b>❗ An error occurred: {e}</b>")
+
 @Client.on_message(filters.command("restart") & filters.user(ADMINS))
 async def stop_button(bot, message):
     msg = await bot.send_message(text="<b><i>ʙᴏᴛ ɪꜱ ʀᴇꜱᴛᴀʀᴛɪɴɢ</i></b>", chat_id=message.chat.id)
