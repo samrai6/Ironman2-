@@ -274,18 +274,23 @@ def is_kannada_single_language(filename: str, caption: str) -> bool:
 
 @Client.on_message(filters.chat(CHANNELS) & MEDIA_FILTER)
 async def media_handler(bot, message):
-    media = next(
-        (getattr(message, ft) for ft in ("document", "video", "audio")
+    media_pair = next(
+        ((ft, getattr(message, ft)) for ft in ("document", "video", "audio")
          if getattr(message, ft, None)),
         None
     )
-    if not media:
+    if not media_pair:
         return
 
-    media.file_type = next(ft for ft in ("document", "video", "audio") if hasattr(message, ft))
+    file_type, media = media_pair
+    media.file_type = file_type
     media.caption = message.caption or ""
     success, info = await save_file(media)
-    if not success:
+
+    # Duplicate files are already indexed, but must still pass through
+    # notification workflows. Only abort on an actual save failure.
+    if not success and info != 0:
+        logger.warning("Skipping notifications because file indexing failed: %s", media.file_name)
         return
 
     filename = media.file_name or ""
