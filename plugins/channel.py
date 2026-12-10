@@ -126,7 +126,8 @@ def extract_season_episode(filename: str) -> Tuple[Optional[int], Optional[str]]
     return None, None
 
 def schedule_update(bot, base_name, delay=5, collection=None, channel_id=None, pending=None):
-    collection = collection or db.movie_updates
+    if collection is None:
+        collection = db.movie_updates
     channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
     pending = pending if pending is not None else pending_updates
     if handle := pending.get(base_name):
@@ -257,19 +258,33 @@ def extract_media_info(filename: str, caption: str):
 
 
 def is_kannada_single_language(filename: str, caption: str) -> bool:
-    """Accept only explicit Kannada-only filename/caption language tags."""
-    text = f"{filename or ''} {caption or ''}".lower()
-    if re.search(r"\b(?:dual\s*audio|multi[\s-]*(?:audio|language)|multi[- ]?lang)\b", text, re.IGNORECASE):
+    """Accept Kannada-only releases; reject dual/multi-audio and other language tags in filename."""
+    filename_text = (filename or "").lower()
+    caption_text = (caption or "").lower()
+    combined_text = f"{filename_text} {caption_text}"
+
+    # Explicit dual/multi-audio labels anywhere always disqualify the file.
+    if re.search(
+        r"\b(?:dual\s*audio|multi[\s-]*(?:audio|language)|multi[- ]?lang)\b",
+        combined_text,
+        re.IGNORECASE
+    ):
         return False
 
-    if not re.search(r"(?<![a-z])(?:kan|kannada)(?![a-z])", text, re.IGNORECASE):
+    # The release filename is the primary source for the audio-language tag.
+    kannada_pattern = r"(?<![a-z])(?:kan|kannada)(?![a-z])"
+    if not re.search(kannada_pattern, filename_text, re.IGNORECASE):
         return False
 
-    other_language_patterns = (
+    # Reject another language only when it is tagged in the filename.
+    # Captions often contain unrelated language names/metadata; treating every
+    # language word in a caption as an audio track caused Kannada releases
+    # such as "Love Today (2022) Kannada ..." to be incorrectly rejected.
+    other_language_pattern = (
         r"(?<![a-z])(?:hin|hindi|tam|tamil|tel|telugu|mal|malayalam|eng|english|"
         r"pun|punjabi|ben|bengali|mar|marathi|guj|gujarati|urd|urdu|kor|korean|jpn|japanese)(?![a-z])"
     )
-    return not re.search(other_language_patterns, text, re.IGNORECASE)
+    return not re.search(other_language_pattern, filename_text, re.IGNORECASE)
 
 
 @Client.on_message(filters.chat(CHANNELS) & MEDIA_FILTER)
@@ -349,7 +364,8 @@ async def process_and_send_update(
     lock_store=None, pending=None
 ):
     try:
-        collection = collection or db.movie_updates
+        if collection is None:
+            collection = db.movie_updates
         channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
         lock_store = lock_store if lock_store is not None else locks
         pending = pending if pending is not None else pending_updates
@@ -368,7 +384,8 @@ async def process_and_send_update(
         logger.exception(f"Processing failed in process_and_send_update: {e}")
 
 async def _process_with_lock(bot, filename, caption, media_info, base_name, processed, collection=None, channel_id=None, pending=None):
-    collection = collection or db.movie_updates
+    if collection is None:
+        collection = db.movie_updates
     channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
     pending = pending if pending is not None else pending_updates
     movie_doc = await collection.find_one({"_id": base_name})
@@ -442,7 +459,8 @@ async def _process_with_lock(bot, filename, caption, media_info, base_name, proc
         schedule_update(bot, base_name, collection=collection, channel_id=channel_id, pending=pending)
 
 async def send_movie_update(bot, base_name, collection=None, channel_id=None):
-    collection = collection or db.movie_updates
+    if collection is None:
+        collection = db.movie_updates
     channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
     max_retries = 3
     base_delay = 5
@@ -496,7 +514,8 @@ async def send_movie_update(bot, base_name, collection=None, channel_id=None):
     return None
 
 async def update_movie_message(bot, base_name, collection=None, channel_id=None):
-    collection = collection or db.movie_updates
+    if collection is None:
+        collection = db.movie_updates
     channel_id = MOVIE_UPDATE_CHANNEL if channel_id is None else channel_id
     try:
         movie_doc = await collection.find_one({"_id": base_name})
