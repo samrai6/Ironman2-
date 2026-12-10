@@ -285,37 +285,63 @@ async def media_handler(bot, message):
     file_type, media = media_pair
     media.file_type = file_type
     media.caption = message.caption or ""
-    success, info = await save_file(media)
+    filename = media.file_name or ""
+    caption = media.caption or ""
+
+    logger.info(
+        "[MOVIE-UPDATES] Incoming source=%s file=%r type=%s",
+        message.chat.id, filename, file_type
+    )
+
+    try:
+        success, info = await save_file(media)
+        logger.info(
+            "[MOVIE-UPDATES] Index result file=%r success=%s info=%s",
+            filename, success, info
+        )
+    except Exception:
+        logger.exception("[MOVIE-UPDATES] File indexing raised an error for %r", filename)
+        return
 
     # Duplicate files are already indexed, but must still pass through
     # notification workflows. Only abort on an actual save failure.
     if not success and info != 0:
-        logger.warning("Skipping notifications because file indexing failed: %s", media.file_name)
+        logger.warning(
+            "[MOVIE-UPDATES] Skipping notifications after indexing failure: %r",
+            filename
+        )
         return
 
-    filename = media.file_name or ""
-    caption = media.caption or ""
-
-    # Existing all-language workflow remains independently controlled.
+    # Original all-language workflow: independent toggle and original collection.
     try:
-        if await db.movie_update_status(bot.me.id):
+        movie_updates_enabled = await db.movie_update_status(bot.me.id)
+        logger.info(
+            "[MOVIE-UPDATES] All-language toggle=%s destination=%s",
+            movie_updates_enabled, MOVIE_UPDATE_CHANNEL
+        )
+        if movie_updates_enabled:
             await process_and_send_update(bot, filename, caption)
     except Exception:
-        logger.exception("Error processing regular movie update")
+        logger.exception("[MOVIE-UPDATES] Error processing regular movie update for %r", filename)
 
-    # Kannada-only workflow has its own toggle, collection, locks and destination.
+    # Separate Kannada-only workflow; it never changes the original workflow.
     try:
-        if await db.kannada_movie_update_status(bot.me.id):
-            if is_kannada_single_language(filename, caption):
-                await process_and_send_update(
-                    bot, filename, caption,
-                    collection=db.kannada_movie_updates,
-                    channel_id=KANNADA_MOVIE_UPDATE_CHANNEL,
-                    lock_store=kannada_locks,
-                    pending=kannada_pending_updates
-                )
+        kannada_updates_enabled = await db.kannada_movie_update_status(bot.me.id)
+        is_kannada = is_kannada_single_language(filename, caption)
+        logger.info(
+            "[MOVIE-UPDATES] Kannada toggle=%s filter_match=%s destination=%s",
+            kannada_updates_enabled, is_kannada, KANNADA_MOVIE_UPDATE_CHANNEL
+        )
+        if kannada_updates_enabled and is_kannada:
+            await process_and_send_update(
+                bot, filename, caption,
+                collection=db.kannada_movie_updates,
+                channel_id=KANNADA_MOVIE_UPDATE_CHANNEL,
+                lock_store=kannada_locks,
+                pending=kannada_pending_updates
+            )
     except Exception:
-        logger.exception("Error processing Kannada-only movie update")
+        logger.exception("[MOVIE-UPDATES] Error processing Kannada-only movie update for %r", filename)
 
 
 async def process_and_send_update(
