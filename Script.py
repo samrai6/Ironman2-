@@ -299,20 +299,18 @@ Mᴇꜱꜱᴀɢᴇ : <b>{}</b>"""
 
     
     MOVIE_UPDATE_NOTIFY_TXT = """
-<b><a href="{poster_url}">📥</a> <a href="{imdb_url}">New {tag} Added</a>
+<b><a href="{poster_url}">📥</a> <a href="{imdb_url}">New {tag} Added</a></b>
 
-✨ ᴛɪᴛʟᴇ : {filename} {year}
+<blockquote>✨ ᴛɪᴛʟᴇ : <b>{filename} {year}</b>
 
-🎭 ɢᴇɴʀᴇs : {genres}
-📺 ᴏᴛᴛ        : {ott}
-🎞️ ǫᴜᴀʟɪᴛʏ : {quality}
-🎧 ᴀᴜᴅɪᴏ    : {language}
-🔥 ʀᴀᴛɪɴɢ   : {rating}
-{episodes}
+🎭 ɢᴇɴʀᴇs : <b>{genres}</b>
+📺 ᴏᴛᴛ        : <b>{ott}</b>
+🎞️ ǫᴜᴀʟɪᴛʏ : <b>{quality}</b>
+🎧 ᴀᴜᴅɪᴏ    : <b>{language}</b>
+🔥 ʀᴀᴛɪɴɢ   : <b>{rating}</b>
+{episodes}</blockquote>
 
-🔍 Sᴇᴀʀᴄʜ → {search_link}
-
-<a href="https://t.me/SKR_updates">@SKR_updates 👈 JOIN NOW</a></b>
+🔍 <b>Sᴇᴀʀᴄʜ →</b> {search_link}
 """
 
 
