@@ -474,7 +474,10 @@ async def send_movie_update(bot, base_name, collection=None, channel_id=None):
             if not movie_doc:
                 return None
 
-            text = generate_movie_message(movie_doc, base_name)
+            text = generate_movie_message(
+                movie_doc, base_name,
+                kannada_only=(channel_id == KANNADA_MOVIE_UPDATE_CHANNEL)
+            )
             buttons = InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     'ɢᴇᴛ ғɪʟᴇs',
@@ -526,7 +529,10 @@ async def update_movie_message(bot, base_name, collection=None, channel_id=None)
         if not movie_doc:
             return
 
-        text = generate_movie_message(movie_doc, base_name)
+        text = generate_movie_message(
+                movie_doc, base_name,
+                kannada_only=(channel_id == KANNADA_MOVIE_UPDATE_CHANNEL)
+            )
         buttons = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 'ɢᴇᴛ ғɪʟᴇs',
@@ -581,7 +587,7 @@ async def update_movie_message(bot, base_name, collection=None, channel_id=None)
     except Exception as e:
         logger.error(f"Failed to update movie message for {base_name}: {e}")
 
-def generate_movie_message(movie_doc, base_name):
+def generate_movie_message(movie_doc, base_name, kannada_only=False):
     all_qualities = set()
     all_languages = set()
     all_ott_platforms = set()
@@ -644,6 +650,8 @@ def generate_movie_message(movie_doc, base_name):
     genres = movie_doc.get("genres", "N/A")
     quality_str = ", ".join(sorted(all_qualities)) if all_qualities else "N/A"
     language_str = ", ".join(sorted(all_languages)) if all_languages else "N/A"
+    if kannada_only and language_str != "N/A":
+        language_str = re.sub(r"(?<![A-Za-z])Kannada(?![A-Za-z])", "ಕನ್ನಡ", language_str, flags=re.IGNORECASE)
     ott_str = ", ".join(sorted(all_ott_platforms)) if all_ott_platforms else "N/A"
     rating=movie_doc.get("rating", "-")
     try:
