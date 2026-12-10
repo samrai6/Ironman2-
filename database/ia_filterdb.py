@@ -131,7 +131,7 @@ async def save_file(media):
             file_size=media.file_size,
             file_type=media.file_type,
             mime_type=media.mime_type,
-            caption=(media.caption.html if media.caption and INDEX_CAPTION else None),
+            caption=(getattr(media.caption, "html", media.caption) if getattr(media, "caption", None) and INDEX_CAPTION else None),
             cover=cover_to_use if COVERX else None,
         )
     except Exception as e:
