@@ -344,8 +344,12 @@ async def media_handler(bot, message):
         kannada_updates_enabled = await db.kannada_movie_update_status(bot.me.id)
         is_kannada = is_kannada_single_language(filename, caption)
         logger.info(
-            "[MOVIE-UPDATES] Kannada toggle=%s filter_match=%s destination=%s",
-            kannada_updates_enabled, is_kannada, KANNADA_MOVIE_UPDATE_CHANNEL
+            "[KANNADA-FILTER] %s file=%r toggle=%s destination=%s; "
+            "all-language Movie Updates remains independent",
+            "ACCEPT" if is_kannada else "REJECT",
+            filename,
+            kannada_updates_enabled,
+            KANNADA_MOVIE_UPDATE_CHANNEL
         )
         if kannada_updates_enabled and is_kannada:
             await process_and_send_update(
