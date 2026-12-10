@@ -299,18 +299,22 @@ Mᴇꜱꜱᴀɢᴇ : <b>{}</b>"""
 
     
     MOVIE_UPDATE_NOTIFY_TXT = """
-<b><a href="{poster_url}">📥</a> <a href="{imdb_url}">New {tag} Added</a></b>
+<b>📥 New {tag} Added</b>
 
-<blockquote>✨ ᴛɪᴛʟᴇ : <b>{filename} {year}</b>
+<blockquote>✨ ᴛɪᴛʟᴇ : <b>{filename} {year} {source}</b>
 
 🎭 ɢᴇɴʀᴇs : <b>{genres}</b>
-📺 ᴏᴛᴛ        : <b>{ott}</b>
+
+📺 ᴏᴛᴛ : <b>{ott}</b>
+
 🎞️ ǫᴜᴀʟɪᴛʏ : <b>{quality}</b>
-🎧 ᴀᴜᴅɪᴏ    : <b>{language}</b>
-🔥 ʀᴀᴛɪɴɢ   : <b>{rating}</b>
+
+🎧 ᴀᴜᴅɪᴏ : <b>{language}</b>
+
+🔥 ʀᴀᴛɪɴɢ : <b>{rating}</b>
 {episodes}</blockquote>
 
-🔍 <b>Sᴇᴀʀᴄʜ →</b> {search_link}
+🔍 <b>Sᴇᴀʀᴄʜ → {search_link}</b>
 """
 
 
