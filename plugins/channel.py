@@ -104,7 +104,7 @@ def remove_ignored_words(text: str) -> str:
     return " ".join(word for word in text.split() if word.lower() not in IGNORE_WORDS_LOWER)
 
 RESOLUTION_PATTERN = re.compile(
-    r"\\b(?:140p|240p|360p|460p|480p|540p|720p|1080p|1440p|2160p|4K)\\b",
+    r"\b(?:140p|240p|360p|460p|480p|540p|720p|1080p|1440p|2160p|4K)\b",
     re.IGNORECASE
 )
 
@@ -114,7 +114,7 @@ def get_qualities(text: str) -> str:
     # such as HDRip, HEVC and WEB-DL remain part of filename metadata.
     unique = {quality.lower() for quality in qualities}
     def resolution_order(value):
-        return 0 if value.lower() == "4k" else int(re.search(r"\\d+", value).group())
+        return 0 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
     return " ".join(sorted(unique, key=resolution_order)) if unique else "N/A"
 
 def extract_ott_platform(text: str) -> str:
