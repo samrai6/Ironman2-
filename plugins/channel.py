@@ -107,15 +107,38 @@ RESOLUTION_PATTERN = re.compile(
     r"\b(?:140p|240p|360p|460p|480p|540p|720p|1080p|1440p|2160p|4K)\b",
     re.IGNORECASE
 )
+SOURCE_PATTERN = re.compile(
+    r"\b(?:WEB[- ]?DL|WEBRip|BluRay|BRRip|BDRip|HDRip|HDCam|HDTC|"
+    r"CamRip|TeleSync|DVDScr|DVDRip|PreDVD|TVRip|HDTV|HEVC|AVC|"
+    r"x264|x265|H264|H265|AV1|TS|TC)\b",
+    re.IGNORECASE
+)
+SOURCE_LABELS = {
+    "web dl": "WEB-DL", "web-dl": "WEB-DL", "webdl": "WEB-DL",
+    "webrip": "WEBRip", "bluray": "BluRay", "brrip": "BRRip",
+    "bdrip": "BDRip", "hdrip": "HDRip", "hevc": "HEVC",
+    "h264": "H264", "h265": "H265", "x264": "x264", "x265": "x265",
+    "hdtv": "HDTV", "hdcam": "HDCam", "hdtc": "HDTC",
+    "camrip": "CamRip", "telesync": "TeleSync", "dvdscr": "DVDScr",
+    "dvdrip": "DVDRip", "predvd": "PreDVD", "tvrip": "TVRip",
+    "avc": "AVC", "av1": "AV1", "ts": "TS", "tc": "TC"
+}
 
 def get_qualities(text: str) -> str:
     qualities = RESOLUTION_PATTERN.findall(text)
-    # Keep only resolution values in the Quality field; codec/source tags
-    # such as HDRip, HEVC and WEB-DL remain part of filename metadata.
     unique = {quality.lower() for quality in qualities}
     def resolution_order(value):
         return 0 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
     return " ".join(sorted(unique, key=resolution_order)) if unique else "N/A"
+
+def get_sources(text: str) -> str:
+    found = []
+    for match in SOURCE_PATTERN.finditer(text or ""):
+        key = re.sub(r"\s+", " ", match.group(0).lower())
+        label = SOURCE_LABELS.get(key, match.group(0))
+        if label not in found:
+            found.append(label)
+    return " ".join(found) if found else ""
 
 def extract_ott_platform(text: str) -> str:
     text = text.lower()
@@ -606,7 +629,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
 
     for file in movie_doc["files"]:
         if file["quality"] != "N/A":
-            all_qualities.update(q.strip() for q in file["quality"].split(",") if q.strip())
+            all_qualities.update(q.strip() for q in file["quality"].split() if q.strip())
         if file["language"] != "N/A":
             all_languages.update(l.strip() for l in file["language"].split(",") if l.strip())
         if file["ott_platform"] != "N/A":
@@ -658,7 +681,15 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
             epi_block = f"📺 ᴇᴘɪsᴏᴅᴇs : <b>\n{epi_str}</b>"
 
     genres = movie_doc.get("genres", "N/A")
-    quality_str = ", ".join(sorted(all_qualities)) if all_qualities else "N/A"
+    def _quality_sort(value):
+        return 0 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
+    quality_str = " ".join(sorted(all_qualities, key=_quality_sort)) if all_qualities else "N/A"
+    source_values = []
+    for file in movie_doc["files"]:
+        for source in get_sources(file.get("filename", "")).split():
+            if source and source not in source_values:
+                source_values.append(source)
+    source_str = " ".join(source_values)
     language_str = ", ".join(sorted(all_languages)) if all_languages else "N/A"
     if kannada_only and language_str != "N/A":
         language_str = re.sub(r"(?<![A-Za-z])Kannada(?![A-Za-z])", "ಕನ್ನಡ", language_str, flags=re.IGNORECASE)
@@ -678,6 +709,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         poster_url=movie_doc.get("poster_url", ""),
         imdb_url=movie_doc.get("imdb_url", ""),
         filename=filename_display,
+        source=source_str,
         tag=primary_tag,
         year=year_val,
         genres=genres,
