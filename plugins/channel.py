@@ -629,7 +629,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
 
     for file in movie_doc["files"]:
         if file["quality"] != "N/A":
-            all_qualities.update(q.strip() for q in file["quality"].split() if q.strip())
+            all_qualities.update(q for q in re.split(r"[,\\s]+", file["quality"]) if q)
         if file["language"] != "N/A":
             all_languages.update(l.strip() for l in file["language"].split(",") if l.strip())
         if file["ott_platform"] != "N/A":
