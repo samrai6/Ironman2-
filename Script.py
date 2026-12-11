@@ -314,6 +314,8 @@ Mᴇꜱꜱᴀɢᴇ : <b>{}</b>"""
 🔥 ʀᴀᴛɪɴɢ : <b>{rating}</b>
 {episodes}</blockquote>
 
+⚜️ Powered By : <a href="https://t.me/SKR_updates">Click Here</a>
+
 🔍 <b>Sᴇᴀʀᴄʜ → {search_link}</b>
 """
 
