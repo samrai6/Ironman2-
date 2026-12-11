@@ -713,7 +713,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
     return script.MOVIE_UPDATE_NOTIFY_TXT.format(
         poster_url=movie_doc.get("poster_url", ""),
         imdb_url=movie_doc.get("imdb_url", ""),
-        filename=filename_display,
+        filename=filename_display.upper(),
         source=source_str,
         tag=primary_tag,
         year=year_val,
