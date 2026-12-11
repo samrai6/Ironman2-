@@ -543,7 +543,7 @@ async def save_group_settings(group_id, key, value):
 
 def clean_filename(file_name):
     prefixes = ('[', '@', 'www.')
-    unwanted = {word.lower() for word in BAD_WORDS}
+    unwanted = {word.lower() for word in BAD_WORDS} | {"kiccha1"}
     
     file_name = ' '.join(
         word for word in file_name.split()
