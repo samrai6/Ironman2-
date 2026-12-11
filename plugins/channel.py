@@ -702,7 +702,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
 
     rating_text = "-" if r == 0.0 else str(rating)
     year_val = str(movie_doc.get("year") or "")
-    filename_display = re.sub(r"\\bKiccha1\\b", "", base_name, flags=re.IGNORECASE).strip()
+    filename_display = re.sub(r"\bKiccha1\b", "", base_name, flags=re.IGNORECASE).strip()
     if year_val and filename_display.strip().endswith(year_val):
         filename_display = filename_display.strip()[:-len(year_val)].strip()
     return script.MOVIE_UPDATE_NOTIFY_TXT.format(
