@@ -683,7 +683,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
     genres = movie_doc.get("genres", "N/A")
     def _quality_sort(value):
         return 0 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
-    quality_str = " ".join(sorted(all_qualities, key=_quality_sort)) if all_qualities else "N/A"
+    quality_str = "All quality Available ✅"
     source_values = []
     for file in movie_doc["files"]:
         for source in get_sources(file.get("filename", "")).split():
