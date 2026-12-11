@@ -688,13 +688,13 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         key=lambda value: 10**9 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
     )
 
-    quality_str = f"🎞️ ǫᴜᴀʟɪᴛʏ : <b>✅ {source_str}</b>"
     source_values = []
     for file in movie_doc["files"]:
         for source in get_sources(file.get("filename", "")).split():
             if source and source not in source_values:
                 source_values.append(source)
     source_str = " ".join(source_values)
+    quality_str = f"🎞️ ǫᴜᴀʟɪᴛʏ : <b>✅ {source_str}</b>"
     language_str = ", ".join(sorted(all_languages)) if all_languages else "N/A"
     if kannada_only and language_str != "N/A":
         language_str = re.sub(r"(?<![A-Za-z])Kannada(?![A-Za-z])", "ಕನ್ನಡ", language_str, flags=re.IGNORECASE)
