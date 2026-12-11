@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 # Precomputed sets for faster lookups
 IGNORE_WORDS = {
-    "rarbg", "dub", "sub", "sample", "mkv", "aac", "combined",
+    "rarbg", "dub", "sub", "sample", "mkv", "aac", "combined", "kiccha1",
     "action", "adventure", "animation", "biography", "comedy", "crime", 
     "documentary", "drama", "fantasy", "film-noir", "history", 
     "horror", "music", "musical", "mystery", "romance", "sci-fi", "sport", 
@@ -69,7 +69,7 @@ STANDARD_GENRES = {
 }
 
 # Precompiled regex patterns
-CLEAN_PATTERN = re.compile(r'@[^ \n\r\t\.,:;!?()\[\]{}<>\\/"\'=_%]+|\bwww\.[^\s\]\)]+|\([\@^]+\)|\[[\@^]+\]')
+CLEAN_PATTERN = re.compile(r'@(?!SKR_UPDATES(?=$|[^\w]))[^ \n\r\t\.,:;!?()\[\]{}<>\\/"\'=_%]+|\bwww\.[^\s\]\)]+|\([\@^]+\)|\[[\@^]+\]')
 NORMALIZE_PATTERN = re.compile(r"[._]+|[()\[\]{}:;'–!,.?_]")
 QUALITY_PATTERN = re.compile(
     r"\b(?:HDCam|HDTC|CamRip|TS|TC|TeleSync|DVDScr|DVDRip|PreDVD|"
@@ -702,7 +702,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
 
     rating_text = "-" if r == 0.0 else str(rating)
     year_val = str(movie_doc.get("year") or "")
-    filename_display = base_name
+    filename_display = re.sub(r"\\bKiccha1\\b", "", base_name, flags=re.IGNORECASE).strip()
     if year_val and filename_display.strip().endswith(year_val):
         filename_display = filename_display.strip()[:-len(year_val)].strip()
     return script.MOVIE_UPDATE_NOTIFY_TXT.format(
