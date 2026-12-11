@@ -301,7 +301,7 @@ Mᴇꜱꜱᴀɢᴇ : <b>{}</b>"""
     MOVIE_UPDATE_NOTIFY_TXT = """
 <b>📥 New {tag} Added</b>
 
-<blockquote>✨ ᴛɪᴛʟᴇ : <b>{filename} {year} {source}</b>
+<blockquote>✨ ᴛɪᴛʟᴇ : <b>{filename} {year}</b>
 
 🎭 ɢᴇɴʀᴇs : <b>{genres}</b>
 
