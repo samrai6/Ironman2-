@@ -680,14 +680,15 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         if epi_str:
             epi_block = f"📺 ᴇᴘɪsᴏᴅᴇs : <b>\n{epi_str}</b>"
 
-    genres = movie_doc.get("genres", "N/A")
+    genres = str(movie_doc.get("genres", "N/A") or "N/A").upper()
     def _quality_sort(value):
         return 0 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
     quality_values = sorted(
         all_qualities,
         key=lambda value: 10**9 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
     )
-    quality_str = "🎞️ ǫᴜᴀʟɪᴛʏ : <b>✅</b>"
+
+    quality_str = f"🎞️ ǫᴜᴀʟɪᴛʏ : <b>✅ {source_str}</b>"
     source_values = []
     for file in movie_doc["files"]:
         for source in get_sources(file.get("filename", "")).split():
