@@ -687,10 +687,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         all_qualities,
         key=lambda value: 10**9 if value.lower() == "4k" else int(re.search(r"\d+", value).group())
     )
-    quality_str = (
-        f"🎞️ ǫᴜᴀʟɪᴛʏ : <b>{', '.join(quality_values)}</b>"
-        if quality_values else ""
-    )
+    quality_str = "🎞️ ǫᴜᴀʟɪᴛʏ : <b>✅</b>"
     source_values = []
     for file in movie_doc["files"]:
         for source in get_sources(file.get("filename", "")).split():
