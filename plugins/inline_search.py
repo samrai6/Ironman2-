@@ -1,3 +1,4 @@
+import logging
 import re
 
 from pyrogram import Client
@@ -10,6 +11,9 @@ from pyrogram.types import (
 
 from database.ia_filterdb import get_search_results
 from utils import get_size, temp
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 LANGUAGES = (
@@ -31,6 +35,7 @@ async def inline_media_search(client, query):
     if len(search) < 2:
         return await query.answer([], cache_time=2)
 
+    LOGGER.info("Inline search request received (query length: %s)", len(search))
     try:
         files, _, _ = await get_search_results(
             chat_id=None,
@@ -67,6 +72,7 @@ async def inline_media_search(client, query):
                 )
             )
 
+        LOGGER.info("Inline search completed: %s result(s)", len(results))
         await query.answer(
             results,
             cache_time=0,
@@ -75,4 +81,5 @@ async def inline_media_search(client, query):
             switch_pm_parameter="start",
         )
     except Exception:
+        LOGGER.exception("Inline search failed")
         await query.answer([], cache_time=0, is_personal=True)
