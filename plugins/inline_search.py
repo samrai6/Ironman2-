@@ -14,7 +14,8 @@ from pyrogram.types import (
 
 from database.ia_filterdb import get_search_results
 from database.users_chats_db import db
-from info import ADMINS, IS_VERIFY, CUSTOM_FILE_CAPTION
+from info import ADMINS, IS_VERIFY
+from Script import script
 from utils import get_size, temp
 
 
@@ -67,15 +68,8 @@ async def inline_media_search(client, query):
             size = get_size(file.file_size)
             language = _language(filename)
             description = f"{size} • {language}"
-            # Match the same custom caption used by the normal PM file sender.
-            if CUSTOM_FILE_CAPTION:
-                file_caption = CUSTOM_FILE_CAPTION.format(
-                    file_name=filename,
-                    file_size=size,
-                    file_caption=getattr(file, "caption", None) or "",
-                )
-            else:
-                file_caption = filename
+            # Use the exact default caption template defined in Script.py.
+            file_caption = script.CAPTION.format(file_name=filename)
 
             if direct_access:
                 results.append(
