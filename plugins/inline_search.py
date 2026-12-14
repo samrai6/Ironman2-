@@ -6,12 +6,15 @@ from pyrogram import Client
 from pyrogram.enums import ParseMode
 from pyrogram.types import (
     InlineQueryResultArticle,
+    InlineQueryResultCachedDocument,
     InputTextMessageContent,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
 )
 
 from database.ia_filterdb import get_search_results
+from database.users_chats_db import db
+from info import ADMINS, IS_VERIFY
 from utils import get_size, temp
 
 
@@ -26,8 +29,8 @@ LANGUAGES = (
 
 
 def _language(filename):
-    name = re.sub(r"[._+\-]+", " ", filename or "")
-    found = [lang for lang in LANGUAGES if re.search(rf"\b{re.escape(lang)}\b", name, re.I)]
+    name = re.sub(r"[._+\\-]+", " ", filename or "")
+    found = [lang for lang in LANGUAGES if re.search(rf"\\b{re.escape(lang)}\\b", name, re.I)]
     return " + ".join(found) if found else "Not specified"
 
 
@@ -37,8 +40,20 @@ async def inline_media_search(client, query):
     if len(search) < 2:
         return await query.answer([], cache_time=2)
 
-    LOGGER.info("Inline search request received (query length: %s)", len(search))
+    user_id = query.from_user.id
+    LOGGER.info("Inline search request received (query length: %s, user: %s)", len(search), user_id)
+
     try:
+        is_owner = user_id in ADMINS
+        is_premium = await db.has_premium_access(user_id)
+        is_verified = False
+        if not is_owner and not is_premium and IS_VERIFY:
+            is_verified = await db.is_user_verified(user_id)
+
+        # Owner and premium users always get direct inline files.
+        # Free users get direct files only while their verification is valid.
+        direct_access = is_owner or is_premium or not IS_VERIFY or is_verified
+
         files, _, _ = await get_search_results(
             chat_id=None,
             query=search,
@@ -51,31 +66,51 @@ async def inline_media_search(client, query):
             safe_filename = html.escape(filename)
             size = get_size(file.file_size)
             language = _language(filename)
-            deep_link = f"https://t.me/{temp.U_NAME}?start=file_0_{file.file_id}"
             description = f"{size} • {language}"
-            message_text = (
-                f"<b>{filename}</b>\n\n"
-                f"💾 Size: <code>{size}</code>\n"
-                f"🌐 Language: <code>{language}</code>\n\n"
-                "Tap below to get this file."
-            )
-            results.append(
-                InlineQueryResultArticle(
-                    id=f"{index}_{file.file_id}"[:64],
-                    title=filename[:255],
-                    description=description[:255],
-                    input_message_content=InputTextMessageContent(
-                        message_text,
-                        parse_mode=ParseMode.HTML,
-                        disable_web_page_preview=True,
-                    ),
-                    reply_markup=InlineKeyboardMarkup(
-                        [[InlineKeyboardButton("📥 Get File", url=deep_link)]]
-                    ),
-                )
-            )
 
-        LOGGER.info("Inline search completed: %s result(s)", len(results))
+            if direct_access:
+                results.append(
+                    InlineQueryResultCachedDocument(
+                        id=f"{index}_{file.file_id}"[:64],
+                        title=filename[:255],
+                        document_file_id=file.file_id,
+                        description=description[:255],
+                        caption=(
+                            f"<b>{safe_filename}</b>\\n\\n"
+                            f"💾 Size: <code>{size}</code>\\n"
+                            f"🌐 Language: <code>{language}</code>"
+                        ),
+                        parse_mode=ParseMode.HTML,
+                    )
+                )
+            else:
+                deep_link = f"https://t.me/{temp.U_NAME}?start=file_0_{file.file_id}"
+                message_text = (
+                    f"<b>{safe_filename}</b>\\n\\n"
+                    f"💾 Size: <code>{size}</code>\\n"
+                    f"🌐 Language: <code>{language}</code>\\n\\n"
+                    "Complete verification to get this file."
+                )
+                results.append(
+                    InlineQueryResultArticle(
+                        id=f"{index}_{file.file_id}"[:64],
+                        title=filename[:255],
+                        description=description[:255],
+                        input_message_content=InputTextMessageContent(
+                            message_text,
+                            parse_mode=ParseMode.HTML,
+                            disable_web_page_preview=True,
+                        ),
+                        reply_markup=InlineKeyboardMarkup(
+                            [[InlineKeyboardButton("📥 Get File", url=deep_link)]]
+                        ),
+                    )
+                )
+
+        LOGGER.info(
+            "Inline search completed: %s result(s), direct_access=%s, owner=%s, premium=%s, verified=%s",
+            len(results), direct_access, is_owner, is_premium, is_verified,
+        )
         await query.answer(
             results,
             cache_time=0,
