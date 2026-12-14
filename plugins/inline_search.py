@@ -20,8 +20,8 @@ LANGUAGES = (
 
 
 def _language(filename):
-    name = re.sub(r"[._+\\-]+", " ", filename or "")
-    found = [lang for lang in LANGUAGES if re.search(rf"\\b{re.escape(lang)}\\b", name, re.I)]
+    name = re.sub(r"[._+\-]+", " ", filename or "")
+    found = [lang for lang in LANGUAGES if re.search(rf"\b{re.escape(lang)}\b", name, re.I)]
     return " + ".join(found) if found else "Not specified"
 
 
@@ -75,5 +75,4 @@ async def inline_media_search(client, query):
             switch_pm_parameter="start",
         )
     except Exception:
-        # Keep inline failures isolated from the existing search handlers.
         await query.answer([], cache_time=0, is_personal=True)
