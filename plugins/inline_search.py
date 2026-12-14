@@ -30,7 +30,7 @@ LANGUAGES = (
 
 def _language(filename):
     name = re.sub(r"[._+\\-]+", " ", filename or "")
-    found = [lang for lang in LANGUAGES if re.search(rf"\\b{re.escape(lang)}\\b", name, re.I)]
+    found = [lang for lang in LANGUAGES if re.search(rf"\b{re.escape(lang)}\b", name, re.I)]
     return " + ".join(found) if found else "Not specified"
 
 
@@ -76,8 +76,8 @@ async def inline_media_search(client, query):
                         document_file_id=file.file_id,
                         description=description[:255],
                         caption=(
-                            f"<b>{safe_filename}</b>\\n\\n"
-                            f"💾 Size: <code>{size}</code>\\n"
+                            f"<b>{safe_filename}</b>\n\n"
+                            f"💾 Size: <code>{size}</code>\n"
                             f"🌐 Language: <code>{language}</code>"
                         ),
                         parse_mode=ParseMode.HTML,
@@ -86,9 +86,9 @@ async def inline_media_search(client, query):
             else:
                 deep_link = f"https://t.me/{temp.U_NAME}?start=file_0_{file.file_id}"
                 message_text = (
-                    f"<b>{safe_filename}</b>\\n\\n"
-                    f"💾 Size: <code>{size}</code>\\n"
-                    f"🌐 Language: <code>{language}</code>\\n\\n"
+                    f"<b>{safe_filename}</b>\n\n"
+                    f"💾 Size: <code>{size}</code>\n"
+                    f"🌐 Language: <code>{language}</code>\n\n"
                     "Complete verification to get this file."
                 )
                 results.append(
