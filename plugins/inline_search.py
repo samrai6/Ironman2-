@@ -1,7 +1,9 @@
+import html
 import logging
 import re
 
 from pyrogram import Client
+from pyrogram.enums import ParseMode
 from pyrogram.types import (
     InlineQueryResultArticle,
     InputTextMessageContent,
@@ -46,6 +48,7 @@ async def inline_media_search(client, query):
         results = []
         for index, file in enumerate(files):
             filename = file.file_name or "File"
+            safe_filename = html.escape(filename)
             size = get_size(file.file_size)
             language = _language(filename)
             deep_link = f"https://t.me/{temp.U_NAME}?start=file_0_{file.file_id}"
@@ -63,7 +66,7 @@ async def inline_media_search(client, query):
                     description=description[:255],
                     input_message_content=InputTextMessageContent(
                         message_text,
-                        parse_mode="html",
+                        parse_mode=ParseMode.HTML,
                         disable_web_page_preview=True,
                     ),
                     reply_markup=InlineKeyboardMarkup(
