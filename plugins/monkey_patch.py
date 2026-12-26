@@ -70,7 +70,18 @@ async def _get_reply_to_compat(
         }
 
     kwargs = {name: value for name, value in values.items() if name in parameters}
-    return await utils.get_reply_to(**kwargs)
+    args = []
+    if parameters:
+        first_parameter = next(iter(parameters.values()))
+        if (
+            first_parameter.name not in kwargs
+            and first_parameter.kind in (
+                inspect.Parameter.POSITIONAL_ONLY,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            )
+        ):
+            args.append(client)
+    return await utils.get_reply_to(*args, **kwargs)
 
 
 async def custom_send_cached_media(
