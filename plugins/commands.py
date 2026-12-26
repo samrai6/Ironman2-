@@ -20,6 +20,7 @@ from database.users_chats_db import db
 from info import *
 from utils import get_settings, save_group_settings, is_subscribed, is_req_subscribed, get_size, get_shortlink, is_check_admin, temp, get_readable_time, get_time, generate_settings_text, log_error, clean_filename, get_random_mix_id
 import time
+from collections import defaultdict
 
 logging.basicConfig(level=logging.ERROR)
 logger = logging.getLogger(__name__)
@@ -524,7 +525,18 @@ async def start(client, message):
                     DREAMX_CAPTION = (settings.get('caption') or CUSTOM_FILE_CAPTION)
                     if DREAMX_CAPTION:
                         try:
-                            f_caption=DREAMX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='' if f_caption is None else f_caption)
+                            media_duration = (
+                    getattr(getattr(files, "video", None), "duration", None)
+                    or getattr(getattr(files, "audio", None), "duration", None)
+                    or getattr(files, "duration", None)
+                )
+                caption_values = defaultdict(str, {
+                    "file_name": "" if title is None else title,
+                    "file_size": "" if size is None else size,
+                    "file_caption": "" if f_caption is None else f_caption,
+                    "duration": get_readable_time(media_duration) if media_duration else "",
+                })
+                f_caption = DREAMX_CAPTION.format_map(caption_values)
                         except Exception as e:
                             logger.exception(e)
                             f_caption = f_caption
