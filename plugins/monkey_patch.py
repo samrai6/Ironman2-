@@ -2,6 +2,7 @@ import os
 import re
 import io
 import logging
+import inspect
 from functools import partial
 from datetime import datetime
 from typing import Union, BinaryIO, List, Optional, Callable
@@ -21,6 +22,56 @@ pyro_log = logging.getLogger("pyrogram")
 pyro_log.setLevel(logging.WARNING)
 
 log = logging.getLogger(__name__)
+
+async def _get_reply_to_compat(
+    client,
+    chat_id,
+    reply_to_message_id=None,
+    reply_to_story_id=None,
+    message_thread_id=None,
+    reply_to_chat_id=None,
+    reply_to_monoforum_id=None,
+    quote_text=None,
+    quote_entities=None,
+    parse_mode=None,
+):
+    """Call Kurigram/Pyrogram get_reply_to across supported API signatures."""
+    parameters = inspect.signature(utils.get_reply_to).parameters
+
+    if "reply_parameters" in parameters:
+        reply_parameters = None
+        if any((reply_to_message_id, reply_to_story_id, reply_to_chat_id, quote_text, quote_entities)):
+            reply_parameters = types.ReplyParameters(
+                message_id=reply_to_message_id,
+                story_id=reply_to_story_id,
+                chat_id=reply_to_chat_id,
+                quote=quote_text,
+                quote_parse_mode=parse_mode,
+                quote_entities=quote_entities,
+            )
+        values = {
+            "client": client,
+            "reply_parameters": reply_parameters,
+            "message_thread_id": message_thread_id,
+            "direct_messages_topic_id": None,
+        }
+    else:
+        values = {
+            "client": client,
+            "chat_id": chat_id,
+            "reply_to_message_id": reply_to_message_id,
+            "reply_to_story_id": reply_to_story_id,
+            "message_thread_id": message_thread_id,
+            "reply_to_chat_id": reply_to_chat_id,
+            "reply_to_monoforum_id": reply_to_monoforum_id,
+            "quote_text": quote_text,
+            "quote_entities": quote_entities,
+            "parse_mode": parse_mode,
+        }
+
+    kwargs = {name: value for name, value in values.items() if name in parameters}
+    return await utils.get_reply_to(**kwargs)
+
 
 async def custom_send_cached_media(
         self: "Client",
@@ -55,7 +106,7 @@ async def custom_send_cached_media(
         vidcover_media = None
         peer = await self.resolve_peer(chat_id)
         
-        reply_to = await utils.get_reply_to(
+        reply_to = await _get_reply_to_compat(
             client=self,
             chat_id=chat_id,
             reply_to_message_id=reply_to_message_id,
@@ -192,7 +243,7 @@ async def custom_send_video(
         vidcover_media = None
         peer = await self.resolve_peer(chat_id)
 
-        reply_to = await utils.get_reply_to(
+        reply_to = await _get_reply_to_compat(
             client=self,
             chat_id=chat_id,
             reply_to_message_id=reply_to_message_id,
