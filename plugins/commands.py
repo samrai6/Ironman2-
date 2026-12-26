@@ -25,6 +25,22 @@ from collections import defaultdict
 logging.basicConfig(level=logging.ERROR)
 logger = logging.getLogger(__name__)
 
+
+def _format_file_caption(template, file_name, file_size, file_caption, media=None):
+    """Format custom captions without crashing on optional placeholders."""
+    media_duration = (
+        getattr(getattr(media, "video", None), "duration", None)
+        or getattr(getattr(media, "audio", None), "duration", None)
+        or getattr(media, "duration", None)
+    )
+    values = defaultdict(str, {
+        "file_name": "" if file_name is None else file_name,
+        "file_size": "" if file_size is None else file_size,
+        "file_caption": "" if file_caption is None else file_caption,
+        "duration": get_readable_time(media_duration) if media_duration else "",
+    })
+    return template.format_map(values)
+
 TIMEZONE = "Asia/Kolkata"
 BATCH_FILES = {}
 
@@ -525,18 +541,9 @@ async def start(client, message):
                     DREAMX_CAPTION = (settings.get('caption') or CUSTOM_FILE_CAPTION)
                     if DREAMX_CAPTION:
                         try:
-                            media_duration = (
-                    getattr(getattr(files, "video", None), "duration", None)
-                    or getattr(getattr(files, "audio", None), "duration", None)
-                    or getattr(files, "duration", None)
-                )
-                caption_values = defaultdict(str, {
-                    "file_name": "" if title is None else title,
-                    "file_size": "" if size is None else size,
-                    "file_caption": "" if f_caption is None else f_caption,
-                    "duration": get_readable_time(media_duration) if media_duration else "",
-                })
-                f_caption = DREAMX_CAPTION.format_map(caption_values)
+                            f_caption = _format_file_caption(
+                                DREAMX_CAPTION, title, size, f_caption, files1
+                            )
                         except Exception as e:
                             logger.exception(e)
                             f_caption = f_caption
@@ -603,7 +610,7 @@ async def start(client, message):
                 DREAMX_CAPTION = (settings.get('caption') or CUSTOM_FILE_CAPTION)
                 if DREAMX_CAPTION:
                     try:
-                        f_caption=DREAMX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='')
+                        f_caption = _format_file_caption(DREAMX_CAPTION, title, size, '', file)
                     except Exception as e:
                         logger.exception("Caption formatting failed; using filename fallback: %s", e)
                         f_caption = f"<code>{title or ''}</code>"
@@ -642,7 +649,7 @@ async def start(client, message):
         DREAMX_CAPTION = (settings.get('caption') or CUSTOM_FILE_CAPTION)
         if DREAMX_CAPTION:
             try:
-                f_caption=DREAMX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='' if f_caption is None else f_caption)
+                f_caption = _format_file_caption(DREAMX_CAPTION, title, size, f_caption, files)
             except Exception as e:
                 logger.exception(e)
                 f_caption = f_caption
