@@ -229,7 +229,7 @@ if 'DYNO' in environ:
     APP_NAME = str(getenv('APP_NAME'))
 else:
     ON_HEROKU = False
-HAS_SSL = is_enabled(getenv('HAS_SSL', 'True'), True)
+HAS_SSL = True  # Force HTTPS on Render
 if HAS_SSL:
     URL = "https://{}/".format(FQDN)
 else:
