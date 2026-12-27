@@ -47,6 +47,21 @@ BATCH_FILES = {}
 
 PM_FSUB_PENDING = {}
 
+async def _delete_pm_files_after_delay(messages, notice=None, success_text=None):
+    """Delete bot-delivered PM files after DELETE_TIME without blocking /start."""
+    await asyncio.sleep(DELETE_TIME)
+    for sent_message in messages:
+        try:
+            await sent_message.delete()
+        except Exception as e:
+            logger.exception("Failed to auto-delete PM file message %s: %s", getattr(sent_message, "id", "unknown"), e)
+    if notice and success_text:
+        try:
+            await notice.edit_text(success_text)
+        except Exception as e:
+            logger.exception("Failed to update PM auto-delete notice: %s", e)
+
+
 @Client.on_message(filters.private & filters.command("fsb") & filters.user(ADMINS))
 async def pm_fsub_manager(client, message):
     buttons = [
@@ -568,10 +583,11 @@ async def start(client, message):
                             await sticker.delete()
                         except Exception:
                             pass
-                await asyncio.sleep(DELETE_TIME)
-                for x in filesarr:
-                    await x.delete()
-                await k.edit_text("<b>ʏᴏᴜʀ ᴀʟʟ ᴠɪᴅᴇᴏꜱ/ꜰɪʟᴇꜱ ᴀʀᴇ ᴅᴇʟᴇᴛᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ !\nᴋɪɴᴅʟʏ ꜱᴇᴀʀᴄʜ ᴀɢᴀɪɴ</b>")
+                asyncio.create_task(_delete_pm_files_after_delay(
+                    filesarr, k,
+                    "<b>ʏᴏᴜʀ ᴀʟʟ ᴠɪᴅᴇᴏꜱ/ꜰɪʟᴇꜱ ᴀʀᴇ ᴅᴇʟᴇᴛᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ !\\nᴋɪɴᴅʟʏ ꜱᴇᴀʀᴄʜ ᴀɢᴀɪɴ</b>"
+                ))
+                return
                 return
             except Exception as e:
                 logger.exception(e)
@@ -631,9 +647,10 @@ async def start(client, message):
                             await sticker.delete()
                         except Exception:
                             pass
-                await asyncio.sleep(DELETE_TIME)
-                await msg.delete()
-                await k.edit_text("<b>ʏᴏᴜʀ ᴠɪᴅᴇᴏ / ꜰɪʟᴇ ɪꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴅᴇʟᴇᴛᴇᴅ !!</b>")
+                asyncio.create_task(_delete_pm_files_after_delay(
+                    [msg], k,
+                    "<b>ʏᴏᴜʀ ᴠɪᴅᴇᴏ / ꜰɪʟᴇ ɪꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴅᴇʟᴇᴛᴇᴅ !!</b>"
+                ))
                 return
             except Exception as e:
                 logger.exception(e)
@@ -677,9 +694,10 @@ async def start(client, message):
                     await sticker.delete()
                 except Exception:
                     pass
-        await asyncio.sleep(DELETE_TIME)
-        await msg.delete()
-        await k.edit_text("<b>ʏᴏᴜʀ ᴠɪᴅᴇᴏ / ꜰɪʟᴇ ɪꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴅᴇʟᴇᴛᴇᴅ !!</b>")
+        asyncio.create_task(_delete_pm_files_after_delay(
+            [msg], k,
+            "<b>ʏᴏᴜʀ ᴠɪᴅᴇᴏ / ꜰɪʟᴇ ɪꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴅᴇʟᴇᴛᴇᴅ !!</b>"
+        ))
         return
     except StopPropagation:
         raise
