@@ -12,6 +12,17 @@ from utils import users_broadcast, groups_broadcast, temp, get_readable_time, cl
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 lock = asyncio.Lock()
+pending_pin_responses = {}
+
+@Client.on_callback_query(filters.regex(r"^broadcast_pin_(yes|no)$"))
+async def broadcast_pin_callback(bot, query):
+    key = (query.message.chat.id, query.from_user.id)
+    future = pending_pin_responses.get(key)
+    if future and not future.done():
+        future.set_result(query.data)
+        await query.answer("Selection received.")
+    else:
+        await query.answer("This confirmation has expired. Please run the command again.", show_alert=True)
 
 @Client.on_callback_query(filters.regex(r'^broadcast_cancel'))
 async def broadcast_cancel(bot, query):
@@ -29,6 +40,9 @@ async def broadcast_users(bot, message):
         return await message.reply("<b>Reply to a message to broadcast.</b>",parse_mode=enums.ParseMode.HTML)
     if lock.locked():
         return await message.reply("⚠️ Another broadcast is in progress. Please wait...")
+    pin_key = (message.chat.id, message.from_user.id)
+    pin_future = asyncio.get_running_loop().create_future()
+    pending_pin_responses[pin_key] = pin_future
     ask = await message.reply(
         "<b>Do you want to pin this message in users?</b>",
         reply_markup=InlineKeyboardMarkup([
@@ -37,18 +51,14 @@ async def broadcast_users(bot, message):
         ])
     )
     try:
-        pin_response = await bot.listen(
-            chat_id=message.chat.id,
-            user_id=message.from_user.id,
-            filters=filters.callback_query & filters.regex(r"^broadcast_pin_(yes|no)$"),
-            timeout=60
-        )
+        pin_choice = await asyncio.wait_for(pin_future, timeout=60)
     except asyncio.TimeoutError:
         await ask.delete()
         return await message.reply("❌ Timed out. Broadcast cancelled.")
-    await pin_response.answer()
+    finally:
+        pending_pin_responses.pop(pin_key, None)
     await ask.delete()
-    is_pin = pin_response.data == "broadcast_pin_yes"
+    is_pin = pin_choice == "broadcast_pin_yes"
     b_msg = message.reply_to_message
     users = [user async for user in await db.get_all_users()]
     total_users = len(users)
@@ -213,6 +223,9 @@ async def delete_broadcast(bot, message):
 async def broadcast_group(bot, message):
     if not message.reply_to_message:
         return await message.reply("<b>Reply to a message to group broadcast.</b>", parse_mode=enums.ParseMode.HTML)
+    pin_key = (message.chat.id, message.from_user.id)
+    pin_future = asyncio.get_running_loop().create_future()
+    pending_pin_responses[pin_key] = pin_future
     ask = await message.reply(
         "<b>Do you want to pin this message in groups?</b>",
         reply_markup=InlineKeyboardMarkup([
@@ -221,18 +234,14 @@ async def broadcast_group(bot, message):
         ])
     )
     try:
-        pin_response = await bot.listen(
-            chat_id=message.chat.id,
-            user_id=message.from_user.id,
-            filters=filters.callback_query & filters.regex(r"^broadcast_pin_(yes|no)$"),
-            timeout=60
-        )
+        pin_choice = await asyncio.wait_for(pin_future, timeout=60)
     except asyncio.TimeoutError:
         await ask.delete()
         return await message.reply("❌ Timed out. Broadcast cancelled.")
-    await pin_response.answer()
+    finally:
+        pending_pin_responses.pop(pin_key, None)
     await ask.delete()
-    is_pin = pin_response.data == "broadcast_pin_yes"
+    is_pin = pin_choice == "broadcast_pin_yes"
     b_msg = message.reply_to_message
     chats = await db.get_all_chats()
     total_chats = await db.total_chat_count()
