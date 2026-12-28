@@ -1135,22 +1135,28 @@ async def cb_handler(client: Client, query: CallbackQuery):
             await query.answer("Yᴏᴜ ᴅᴏɴ'ᴛ ʜᴀᴠᴇ ᴘᴇʀᴍɪssɪᴏɴ ᴛᴏ sᴇᴇ ᴛʜɪꜱ ❌", show_alert=True)
 
     elif DreamxData.startswith("generate_stream_link"):
-        _, file_id = DreamxData.split(":")
+        logger.info("[STREAM] Callback received | user=%s | message=%s",
+                    query.from_user.id if query.from_user else "unknown",
+                    query.message.id if query.message else "unknown")
         try:
+            _, file_id = DreamxData.split(":", 1)
+            logger.info("[STREAM] Generating links | file_id=%s", file_id)
             user_id = query.from_user.id
             username = query.from_user.mention
             log_msg = await client.send_cached_media(chat_id=BIN_CHANNEL, file_id=file_id)
-            fileName = {quote_plus(get_name(log_msg))}
-            dreamx_stream = f"{URL}watch/{str(log_msg.id)}/{quote_plus(get_name(log_msg))}?hash={get_hash(log_msg)}"
-            dreamx_download = f"{URL}{str(log_msg.id)}/{quote_plus(get_name(log_msg))}?hash={get_hash(log_msg)}"
+            logger.info("[STREAM] Cached media sent | bin_message_id=%s", log_msg.id)
+            fileName = quote_plus(get_name(log_msg))
+            dreamx_stream = f"{URL}watch/{log_msg.id}/{fileName}?hash={get_hash(log_msg)}"
+            dreamx_download = f"{URL}{log_msg.id}/{fileName}?hash={get_hash(log_msg)}"
+            logger.info("[STREAM] URLs created | watch=%s | download=%s", dreamx_stream, dreamx_download)
             await query.answer(MSG_ALRT)
             await asyncio.sleep(1)
             await log_msg.reply_text(
-                text=f"•• ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ ꜰᴏʀ ɪᴅ #{user_id} \n•• ᴜꜱᴇʀɴᴀᴍᴇ : {username} \n\n•• ᖴᎥᒪᗴ Nᗩᗰᗴ : {fileName}",
-                disable_web_page_preview=True,
-                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚀 ꜰᴀꜱᴛ ᴅᴏᴡɴʟᴏᴀᴅ 🚀", url=dreamx_download),  # we download Link
-                                                    InlineKeyboardButton('🖥️ ᴡᴀᴛᴄʜ ᴏɴʟɪɴᴇ 🖥️', url=dreamx_stream)]])  # web stream Link
+                text=f"•• ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ ꜰᴏʀ ɪᴅ #{user_id} \\n•• ᴜꜱᴇʀɴᴀᴍᴇ : {username} \\n\\n•• ᖴᎥᒪᗴ Nᗩᗰᗴ : {fileName}",
+                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚀 ꜰᴀꜱᴛ ᴅᴏᴡɴʟᴏᴀᴅ 🚀", url=dreamx_download),
+                                                    InlineKeyboardButton('🖥️ ᴡᴀᴛᴄʜ ᴏɴʟɪɴᴇ 🖥️', url=dreamx_stream)]])
             )
+            logger.info("[STREAM] Link message sent successfully")
             dreamcinezone = await query.edit_message_reply_markup(
                 reply_markup=InlineKeyboardMarkup([
                     [
@@ -1162,12 +1168,17 @@ async def cb_handler(client: Client, query: CallbackQuery):
                     ]
                 ])
             )
+            logger.info("[STREAM] Search result buttons updated")
             await asyncio.sleep(DELETE_TIME)
             await dreamcinezone.delete()
+            logger.info("[STREAM] Temporary buttons deleted")
             return
-        except Exception as e:
-            print(e)
-            await query.answer(f"⚠️ SOMETHING WENT WRONG STREAM LINK  \n\n{e}", show_alert=True)
+        except Exception:
+            logger.exception("[STREAM] LINK GENERATION FAILED")
+            try:
+                await query.answer("Stream link generation failed. Check Render logs.", show_alert=True)
+            except Exception:
+                logger.exception("[STREAM] Failed to answer callback")
             return
 
 
