@@ -450,7 +450,7 @@ async def custom_copy(
             text=self.text,
             entities=self.entities,
             parse_mode=enums.ParseMode.DISABLED,
-            disable_web_page_preview=not self.web_page_preview,
+            disable_web_page_preview=not getattr(self, "web_page_preview", None),
             disable_notification=disable_notification,
             message_thread_id=message_thread_id,
             reply_to_message_id=reply_to_message_id,
@@ -569,7 +569,7 @@ async def custom_copy(
                 message_thread_id=message_thread_id,
                 allow_paid_broadcast=allow_paid_broadcast
             )
-        elif self.web_page_preview:
+        elif getattr(self, "web_page_preview", None):
             return await self._client.send_web_page(
                 chat_id,
                 url=self.web_page_preview.webpage.url,
