@@ -9,7 +9,7 @@ from pyrogram.errors import FloodWait
 from database.users_chats_db import db
 from info import ADMINS
 from utils import users_broadcast, groups_broadcast, temp, get_readable_time, clear_junk, junk_group
-from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 lock = asyncio.Lock()
 
@@ -31,18 +31,24 @@ async def broadcast_users(bot, message):
         return await message.reply("⚠️ Another broadcast is in progress. Please wait...")
     ask = await message.reply(
         "<b>Do you want to pin this message in users?</b>",
-        reply_markup=ReplyKeyboardMarkup([["Yes", "No"]], one_time_keyboard=True, resize_keyboard=True)
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("✅ Yes, pin", callback_data="broadcast_pin_yes"),
+             InlineKeyboardButton("❌ No", callback_data="broadcast_pin_no")]
+        ])
     )
     try:
-        dreamxbotz_user_response = await bot.listen(chat_id=message.chat.id, user_id=message.from_user.id, timeout=60)
+        pin_response = await bot.listen(
+            chat_id=message.chat.id,
+            user_id=message.from_user.id,
+            filters=filters.callback_query & filters.regex(r"^broadcast_pin_(yes|no)$"),
+            timeout=60
+        )
     except asyncio.TimeoutError:
         await ask.delete()
         return await message.reply("❌ Timed out. Broadcast cancelled.")
+    await pin_response.answer()
     await ask.delete()
-    if dreamxbotz_user_response.text not in ("Yes", "No"):
-        return await message.reply("❌ Invalid input. Broadcast cancelled.")
-
-    is_pin = dreamxbotz_user_response.text == "Yes"
+    is_pin = pin_response.data == "broadcast_pin_yes"
     b_msg = message.reply_to_message
     users = [user async for user in await db.get_all_users()]
     total_users = len(users)
@@ -209,18 +215,24 @@ async def broadcast_group(bot, message):
         return await message.reply("<b>Reply to a message to group broadcast.</b>", parse_mode=enums.ParseMode.HTML)
     ask = await message.reply(
         "<b>Do you want to pin this message in groups?</b>",
-        reply_markup=ReplyKeyboardMarkup([["Yes", "No"]], one_time_keyboard=True, resize_keyboard=True)
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("✅ Yes, pin", callback_data="broadcast_pin_yes"),
+             InlineKeyboardButton("❌ No", callback_data="broadcast_pin_no")]
+        ])
     )
     try:
-        dreamxbotz_user_response = await bot.listen(chat_id=message.chat.id, user_id=message.from_user.id, timeout=60)
+        pin_response = await bot.listen(
+            chat_id=message.chat.id,
+            user_id=message.from_user.id,
+            filters=filters.callback_query & filters.regex(r"^broadcast_pin_(yes|no)$"),
+            timeout=60
+        )
     except asyncio.TimeoutError:
         await ask.delete()
         return await message.reply("❌ Timed out. Broadcast cancelled.")
+    await pin_response.answer()
     await ask.delete()
-    if dreamxbotz_user_response.text not in ("Yes", "No"):
-        return await message.reply("❌ Invalid input. Broadcast cancelled.")
-
-    is_pin = dreamxbotz_user_response.text == "Yes"
+    is_pin = pin_response.data == "broadcast_pin_yes"
     b_msg = message.reply_to_message
     chats = await db.get_all_chats()
     total_chats = await db.total_chat_count()
