@@ -727,14 +727,14 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         title_display = f"{filename_display} {year_val}".strip()
         genre_value = str(genres or "").strip()
         genre_line = (
-            f"➩ Genres : <b>{genre_value}</b>\n"
+            f"🎭 Genres : <b>{genre_value}</b>\n\n"
             if genre_value and genre_value.upper() not in {"N/A", "NA", "NONE"}
             else ""
         )
         return (
-            f"<b>{title_display}</b>\n"
-            f"🌐 Language : <b>{language_str}</b>\n"
-            f"{genre_line.replace('➩ Genres :', '🎭 Genres :')}"
+            f"<b>{title_display}</b>\n\n"
+            f"🌐 Language : <b>{language_str}</b>\n\n"
+            f"{genre_line}"
             f"🎥 Quality : <b>{quality_display}</b>\n\n"
             f"🗿 Powered By : <a href=\"https://t.me/SKR_updates\"><b>Click Here</b></a>\n"
             f"🔍 <b>Sᴇᴀʀᴄʜ → {temp.B_LINK}</b>"
