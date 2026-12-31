@@ -94,10 +94,17 @@ async def dreamxbotz_start():
     await web_site.start()
     logging.info("HTTP server listening on 0.0.0.0:%s", PORT)
 
+    logging.info("STARTUP STAGE: starting Telegram client")
     await dreamxbotz.start()
+    logging.info("STARTUP STAGE: Telegram client started")
+    logging.info("STARTUP STAGE: fetching bot identity")
     bot_info = await dreamxbotz.get_me()
+    logging.info("STARTUP STAGE: bot identity fetched (@%s)", bot_info.username)
     dreamxbotz.username = bot_info.username
+    logging.info("STARTUP STAGE: initializing Telegram clients")
     await initialize_clients()
+    logging.info("STARTUP STAGE: Telegram clients initialized")
+    logging.info("STARTUP STAGE: loading plugins")
     loaded_plugins = dreamxbotz_plugins_handler(dreamxbotz)
     if loaded_plugins:
         logging.info("✅ Plugins Loaded: %d", len(loaded_plugins))
@@ -105,12 +112,18 @@ async def dreamxbotz_start():
         logging.info("⚠️ No Plugins Loaded.")
     if ON_HEROKU:
         asyncio.create_task(ping_server()) 
+    logging.info("STARTUP STAGE: loading banned users/chats from database")
     b_users, b_chats = await db.get_banned()
+    logging.info("STARTUP STAGE: banned users/chats loaded")
     temp.BANNED_USERS = b_users
     temp.BANNED_CHATS = b_chats
+    logging.info("STARTUP STAGE: ensuring media database indexes")
     await Media.ensure_indexes()
+    logging.info("STARTUP STAGE: media database indexes ready")
     if MULTIPLE_DB:
+        logging.info("STARTUP STAGE: ensuring secondary media database indexes")
         await Media2.ensure_indexes()
+        logging.info("STARTUP STAGE: secondary media database indexes ready")
         print("Multiple Database Mode On. Now Files Will Be Save In Second DB If First DB Is Full")
     else:
         print("Single DB Mode On ! Files Will Be Save In First Database")
@@ -128,7 +141,9 @@ async def dreamxbotz_start():
     today = date.today()
     now = datetime.now(tz)
     time = now.strftime("%H:%M:%S %p")
+    logging.info("STARTUP STAGE: sending restart notification")
     await dreamxbotz.send_message(chat_id=LOG_CHANNEL, text=script.RESTART_TXT.format(temp.B_LINK, today, time))
+    logging.info("STARTUP COMPLETE: bot is ready to receive commands")
     asyncio.create_task(keep_alive())
     await idle()
     
