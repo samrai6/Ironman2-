@@ -224,6 +224,7 @@ def add_file_metadata(caption, file_name, file_caption):
 
 @Client.on_message(filters.command("start") & filters.incoming)
 async def start(client, message):
+    logger.warning("START COMMAND RECEIVED | user_id=%s | chat_id=%s | text=%s", getattr(message.from_user, "id", None), message.chat.id, message.text)
     sticker = None
     try:
         stick_id = "CAACAgUAAxkBAAEQJmJpViid_0yscWKPfh3RMCY8pIkmXwACMAcAAqzbsFexyKU6FPQAAjgE"
