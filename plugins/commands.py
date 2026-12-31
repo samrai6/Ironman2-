@@ -743,18 +743,18 @@ async def start(client, message):
                 pass
 
 async def stream_buttons(user_id: int, file_id: str):
-    # Always show streaming and audio/subtitle buttons.
-    # PREMIUM_STREAM_MODE keeps the existing premium gate; STREAM_MODE no longer hides the buttons.
+    # Clean three-button layout for every delivered file.
+    # Keep the existing premium gate and callback behaviour unchanged.
     if PREMIUM_STREAM_MODE and not await db.has_premium_access(user_id):
         return [
-            [InlineKeyboardButton('🚀 ꜰᴀꜱᴛ ᴅᴏᴡɴʟᴏᴀᴅ / ᴡᴀᴛᴄʜ ᴏɴʟɪɴᴇ 🖥️', callback_data='prestream')],
-            [InlineKeyboardButton('ℹ️ ᴠɪᴇᴡ ᴀᴜᴅɪᴏ & ꜱᴜʙꜱ ɪɴꜰᴏ ℹ️', callback_data='prestream')],
-            [InlineKeyboardButton('📌 ᴊᴏɪɴ ᴜᴘᴅᴀᴛᴇꜱ ᴄʜᴀɴɴᴇʟ 📌', url=UPDATE_CHNL_LNK)]
+            [InlineKeyboardButton('🚀 WATCH ONLINE', callback_data='prestream')],
+            [InlineKeyboardButton('ℹ️ MEDIA INFO', callback_data='prestream')],
+            [InlineKeyboardButton('📢 JOIN UPDATES', url=UPDATE_CHNL_LNK)]
         ]
     return [
-        [InlineKeyboardButton('🚀 ꜰᴀꜱᴛ ᴅᴏᴡɴʟᴏᴀᴅ / ᴡᴀᴛᴄʜ ᴏɴʟɪɴᴇ 🖥️', callback_data=f'generate_stream_link:{file_id}')],
-        [InlineKeyboardButton('ℹ️ ᴠɪᴇᴡ ᴀᴜᴅɪᴏ & ꜱᴜʙꜱ ɪɴꜰᴏ ℹ️', callback_data=f'extract_data:{file_id}')],
-        [InlineKeyboardButton('📌 ᴊᴏɪɴ ᴜᴘᴅᴀᴛᴇꜱ ᴄʜᴀɴɴᴇʟ 📌', url=UPDATE_CHNL_LNK)]
+        [InlineKeyboardButton('🚀 WATCH ONLINE', callback_data=f'generate_stream_link:{file_id}')],
+        [InlineKeyboardButton('ℹ️ MEDIA INFO', callback_data=f'extract_data:{file_id}')],
+        [InlineKeyboardButton('📢 JOIN UPDATES', url=UPDATE_CHNL_LNK)]
     ]
 @Client.on_message(filters.command('logs') & filters.user(ADMINS))
 async def log_file(bot, message):
