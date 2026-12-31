@@ -717,13 +717,25 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
     if kannada_only:
         # Compact caption format for the Kannada-only updates channel.
         quality_parts = []
-        for value in quality_values:
-            if value not in quality_parts:
-                quality_parts.append(value)
-        for value in source_values:
-            if value and value not in quality_parts:
-                quality_parts.append(value)
-        quality_display = "360p, 480p, 720p, 1080p"
+        for file in movie_doc["files"]:
+            file_sources = get_sources(file.get("filename", ""))
+            file_resolutions = file.get("quality", "N/A")
+            resolutions = [
+                value for value in re.split(r"[,\\s]+", file_resolutions)
+                if value and value.upper() != "N/A"
+            ]
+            sources = file_sources.split() if file_sources else []
+            if sources and resolutions:
+                for source in sources:
+                    for resolution in resolutions:
+                        item = f"{source} {resolution}"
+                        if item not in quality_parts:
+                            quality_parts.append(item)
+            else:
+                for item in sources + resolutions:
+                    if item not in quality_parts:
+                        quality_parts.append(item)
+        quality_display = ", ".join(quality_parts) if quality_parts else "N/A"
         title_display = f"{filename_display} {year_val}".strip()
         genre_value = str(genres or "").strip()
         genre_line = (
