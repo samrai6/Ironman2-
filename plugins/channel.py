@@ -285,6 +285,7 @@ def extract_media_info(filename: str, caption: str):
         "episode": episode,
         "year": year,
         "quality": quality,
+        "sources": get_sources(f"{filename} {caption_clean}"),
         "ott_platform": ott_platform,
         "language": language
     }
@@ -431,6 +432,7 @@ async def _process_with_lock(bot, filename, caption, media_info, base_name, proc
         "filename": filename,
         "processed": processed,
         "quality": media_info["quality"],
+        "sources": media_info.get("sources", ""),
         "language": media_info["language"],
         "ott_platform": media_info["ott_platform"],
         "timestamp": datetime.now(),
@@ -718,7 +720,8 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         # Compact caption format for the Kannada-only updates channel.
         quality_parts = []
         for file in movie_doc["files"]:
-            for source in get_sources(file.get("filename", "")).split():
+            detected_sources = file.get("sources") or get_sources(file.get("filename", ""))
+            for source in detected_sources.split():
                 if source and source not in quality_parts:
                     quality_parts.append(source)
         quality_display = ", ".join(quality_parts) if quality_parts else "N/A"
