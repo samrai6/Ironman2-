@@ -224,7 +224,9 @@ def add_file_metadata(caption, file_name, file_caption):
 
 @Client.on_message(filters.command("start") & filters.incoming)
 async def start(client, message):
-    logger.warning("START COMMAND RECEIVED | user_id=%s | chat_id=%s | text=%s", getattr(message.from_user, "id", None), message.chat.id, message.text)
+    user_id_for_log = getattr(message.from_user, "id", None)
+    start_stage = "received"
+    logger.warning("[START] RECEIVED | user_id=%s | chat_id=%s | text=%s", user_id_for_log, message.chat.id, message.text)
     sticker = None
     try:
         stick_id = "CAACAgUAAxkBAAEQJmJpViid_0yscWKPfh3RMCY8pIkmXwACMAcAAqzbsFexyKU6FPQAAjgE"
@@ -233,11 +235,15 @@ async def start(client, message):
         except Exception as e:
             logger.exception("reply_sticker failed: %s", e)
         if EMOJI_MODE:
+            start_stage = "reaction"
             try:
                 await message.react(emoji=random.choice(REACTIONS), big=True)
             except Exception:
-                await message.react(emoji="⚡️")
-                pass
+                logger.exception("[START] Primary reaction failed | user_id=%s", user_id_for_log)
+                try:
+                    await message.react(emoji="⚡️")
+                except Exception:
+                    logger.exception("[START] Fallback reaction failed; continuing | user_id=%s", user_id_for_log)
         m = message
         if len(m.command) == 2 and m.command[1].startswith(('notcopy', 'sendall')):
             _, userid, verify_id, file_id = m.command[1].split("_", 3)
@@ -308,9 +314,16 @@ async def start(client, message):
                 await client.send_message(LOG_CHANNEL, script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, "Unknown"))       
                 await db.add_chat(message.chat.id, message.chat.title)
             return 
+        start_stage = "user_database_check"
         if not await db.is_user_exist(message.from_user.id):
+            logger.info("[START] Registering new user | user_id=%s", user_id_for_log)
             await db.add_user(message.from_user.id, message.from_user.first_name)
-            await client.send_message(LOG_CHANNEL, script.LOG_TEXT_P.format(message.from_user.id, message.from_user.mention))
+            start_stage = "new_user_log_channel"
+            try:
+                await client.send_message(LOG_CHANNEL, script.LOG_TEXT_P.format(message.from_user.id, message.from_user.mention))
+            except Exception:
+                logger.exception("[START] User registered, but LOG_CHANNEL notification failed | user_id=%s | log_channel=%s", user_id_for_log, LOG_CHANNEL)
+        logger.info("[START] User checks complete | user_id=%s", user_id_for_log)
         if len(message.command) != 2:
             buttons = [[
                         InlineKeyboardButton('🔰 ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ 🔰', url=f'http://t.me/{temp.U_NAME}?startgroup=true')
@@ -336,12 +349,26 @@ async def start(client, message):
                 PIC = f"{random.choice(PICS_URL)}?r={get_random_mix_id()}"
             except Exception:
                 PIC = random.choice(PICS)
-            await message.reply_photo(
-                photo=PIC,
-                caption=script.START_TXT.format(message.from_user.mention, gtxt, temp.U_NAME, temp.B_NAME),
-                reply_markup=reply_markup,
-                parse_mode=enums.ParseMode.HTML
-            )
+            start_stage = "welcome_photo"
+            logger.info("[START] Sending welcome photo | user_id=%s", user_id_for_log)
+            try:
+                await message.reply_photo(
+                    photo=PIC,
+                    caption=script.START_TXT.format(message.from_user.mention, gtxt, temp.U_NAME, temp.B_NAME),
+                    reply_markup=reply_markup,
+                    parse_mode=enums.ParseMode.HTML
+                )
+                logger.info("[START] Welcome photo sent successfully | user_id=%s", user_id_for_log)
+            except Exception:
+                logger.exception("[START] Welcome photo failed; trying text fallback | user_id=%s | photo=%s", user_id_for_log, PIC)
+                start_stage = "welcome_text_fallback"
+                await message.reply_text(
+                    script.START_TXT.format(message.from_user.mention, gtxt, temp.U_NAME, temp.B_NAME),
+                    reply_markup=reply_markup,
+                    parse_mode=enums.ParseMode.HTML,
+                    disable_web_page_preview=True
+                )
+                logger.info("[START] Welcome text fallback sent successfully | user_id=%s", user_id_for_log)
             return
 
         if len(message.command) == 2 and message.command[1] in ["subscribe", "error", "okay", "help"]:
