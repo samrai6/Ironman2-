@@ -515,7 +515,7 @@ async def send_movie_update(bot, base_name, collection=None, channel_id=None):
                 InlineKeyboardButton(
                     'ɢᴇᴛ ғɪʟᴇs',
                     url=f"https://t.me/{temp.U_NAME}?start=getfile-{base_name.replace(' ', '-')}",
-                    style="primary"
+                    style=enums.ButtonStyle.PRIMARY
                 )
             ]])
             size=(2560, 1440) if LANDSCAPE_POSTER and TMDB_POSTER and movie_doc.get("is_backdrop") and not movie_doc.get("error_tmdb") else (853, 1280)
@@ -571,7 +571,7 @@ async def update_movie_message(bot, base_name, collection=None, channel_id=None)
             InlineKeyboardButton(
                 'ɢᴇᴛ ғɪʟᴇs',
                 url=f"https://t.me/{temp.U_NAME}?start=getfile-{base_name.replace(' ', '-')}",
-                style="primary"
+                style=enums.ButtonStyle.PRIMARY
             )
         ]])
 
