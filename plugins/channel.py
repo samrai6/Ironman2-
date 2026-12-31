@@ -712,6 +712,26 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
     filename_display = re.sub(r"\bKiccha1\b", "", base_name, flags=re.IGNORECASE).strip()
     if year_val and filename_display.strip().endswith(year_val):
         filename_display = filename_display.strip()[:-len(year_val)].strip()
+    if kannada_only:
+        # Compact caption format for the Kannada-only updates channel.
+        quality_parts = []
+        for value in quality_values:
+            if value not in quality_parts:
+                quality_parts.append(value)
+        for value in source_values:
+            if value and value not in quality_parts:
+                quality_parts.append(value)
+        quality_display = ", ".join(quality_parts) if quality_parts else "N/A"
+        title_display = f"{filename_display} {year_val}".strip()
+        return (
+            f"<b>{title_display}</b>\\n"
+            f"➩ Language : <b>{language_str}</b>\\n"
+            f"➩ Genres : <b>{genres}</b>\\n"
+            f"➩ Quality : <b>{quality_display}</b>\\n\\n"
+            f"🗿 Powered By : <a href=\"https://t.me/SKR_updates\">Click Here</a>\\n"
+            f"🔍 <b>Sᴇᴀʀᴄʜ → {temp.B_LINK}</b>"
+        )
+
     return script.MOVIE_UPDATE_NOTIFY_TXT.format(
         poster_url=movie_doc.get("poster_url", ""),
         imdb_url=movie_doc.get("imdb_url", ""),
@@ -726,4 +746,4 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         episodes=epi_block,
         rating=rating_text,
         search_link=temp.B_LINK
-)
+    )
