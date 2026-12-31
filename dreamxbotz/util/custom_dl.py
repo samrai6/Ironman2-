@@ -170,56 +170,59 @@ class ByteStreamer:
         last_part_cut: int,
         part_count: int,
         chunk_size: int,
-    ) -> Union[str, None]:
+    ):
         """
-        Custom generator that yields the bytes of the media file.
+        Stream only the requested Telegram chunks, matching the RTR reference
+        implementation. This keeps Watch Online and Fast Download on the same
+        byte-range streaming backend without downloading the full file first.
         """
         client = self.client
         work_loads[index] += 1
-        logging.debug(f"Starting to yielding file with client {index}.")
-        media_session = await self.generate_media_session(client, file_id)
-
+        chunk_offset = offset // chunk_size
         current_part = 1
-        location = await self.get_location(file_id)
+
+        logging.debug(
+            "Starting Telegram stream: client=%s offset=%s chunks=%s",
+            index, chunk_offset, part_count
+        )
 
         try:
-            r = await media_session.send(
-                raw.functions.upload.GetFile(
-                    location=location, offset=offset, limit=chunk_size
-                ),
+            async for chunk in client.stream_media(
+                file_id.file_id,
+                limit=part_count,
+                offset=chunk_offset,
+            ):
+                if not chunk:
+                    break
+
+                if part_count == 1:
+                    yield chunk[first_part_cut:last_part_cut]
+                elif current_part == 1:
+                    yield chunk[first_part_cut:]
+                elif current_part == part_count:
+                    yield chunk[:last_part_cut]
+                else:
+                    yield chunk
+
+                current_part += 1
+                if current_part > part_count:
+                    break
+
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logging.exception(
+                "Telegram stream failed: client=%s message_file_id=%s",
+                index, file_id.file_id
             )
-            if isinstance(r, raw.types.upload.File):
-                while True:
-                    chunk = r.bytes
-                    if not chunk:
-                        break
-                    elif part_count == 1:
-                        yield chunk[first_part_cut:last_part_cut]
-                    elif current_part == 1:
-                        yield chunk[first_part_cut:]
-                    elif current_part == part_count:
-                        yield chunk[:last_part_cut]
-                    else:
-                        yield chunk
-
-                    current_part += 1
-                    offset += chunk_size
-
-                    if current_part > part_count:
-                        break
-
-                    r = await media_session.send(
-                        raw.functions.upload.GetFile(
-                            location=location, offset=offset, limit=chunk_size
-                        ),
-                    )
-        except (TimeoutError, AttributeError):
-            pass
+            raise
         finally:
-            logging.debug("Finished yielding file with {current_part} parts.")
-            work_loads[index] -= 1
+            work_loads[index] = max(0, work_loads[index] - 1)
+            logging.debug(
+                "Finished Telegram stream: client=%s parts_sent=%s",
+                index, current_part - 1
+            )
 
-    
     async def clean_cache(self) -> None:
         """
         function to clean the cache to reduce memory usage
