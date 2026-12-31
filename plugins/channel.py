@@ -710,6 +710,8 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
     rating_text = "-" if r == 0.0 else str(rating)
     year_val = str(movie_doc.get("year") or "")
     filename_display = re.sub(r"\bKiccha1\b", "", base_name, flags=re.IGNORECASE).strip()
+    # Keep the movie title as plain filename text; remove emoji/symbol characters.
+    filename_display = re.sub(r"[\U0001F000-\U0001FAFF\U00002600-\U000027BF\uFE0F\u200D]", "", filename_display).strip()
     if year_val and filename_display.strip().endswith(year_val):
         filename_display = filename_display.strip()[:-len(year_val)].strip()
     if kannada_only:
