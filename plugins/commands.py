@@ -752,9 +752,9 @@ async def stream_buttons(user_id: int, file_id: str):
             [InlineKeyboardButton('📢 JOIN UPDATES', url=UPDATE_CHNL_LNK)]
         ]
     return [
-        [InlineKeyboardButton('🚀 WATCH ONLINE', callback_data=f'generate_stream_link:{file_id}')],
-        [InlineKeyboardButton('ℹ️ MEDIA INFO', callback_data=f'extract_data:{file_id}')],
-        [InlineKeyboardButton('📢 JOIN UPDATES', url=UPDATE_CHNL_LNK)]
+        [InlineKeyboardButton('🚀 WATCH ONLINE', callback_data=f'generate_stream_link:{file_id}', style=enums.ButtonStyle.PRIMARY)],
+        [InlineKeyboardButton('ℹ️ MEDIA INFO', callback_data=f'extract_data:{file_id}', style=enums.ButtonStyle.SUCCESS)],
+        [InlineKeyboardButton('📢 JOIN UPDATES', url=UPDATE_CHNL_LNK, style=enums.ButtonStyle.DANGER)]
     ]
 @Client.on_message(filters.command('logs') & filters.user(ADMINS))
 async def log_file(bot, message):
