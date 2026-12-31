@@ -721,7 +721,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         for value in source_values:
             if value and value not in quality_parts:
                 quality_parts.append(value)
-        quality_display = ", ".join(quality_parts) if quality_parts else "N/A"
+        quality_display = "360p, 480p, 720p, 1080p"
         title_display = f"{filename_display} {year_val}".strip()
         return (
             f"<b>{title_display}</b>\n"
