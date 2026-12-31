@@ -747,9 +747,9 @@ async def stream_buttons(user_id: int, file_id: str):
     # Keep the existing premium gate and callback behaviour unchanged.
     if PREMIUM_STREAM_MODE and not await db.has_premium_access(user_id):
         return [
-            [InlineKeyboardButton('🚀 WATCH ONLINE', callback_data='prestream')],
-            [InlineKeyboardButton('ℹ️ MEDIA INFO', callback_data='prestream')],
-            [InlineKeyboardButton('📢 JOIN UPDATES', url=UPDATE_CHNL_LNK)]
+            [InlineKeyboardButton('🚀 WATCH ONLINE', callback_data='prestream', style=enums.ButtonStyle.PRIMARY)],
+            [InlineKeyboardButton('ℹ️ MEDIA INFO', callback_data='prestream', style=enums.ButtonStyle.SUCCESS)],
+            [InlineKeyboardButton('📢 JOIN UPDATES', url=UPDATE_CHNL_LNK, style=enums.ButtonStyle.DANGER)]
         ]
     return [
         [InlineKeyboardButton('🚀 WATCH ONLINE', callback_data=f'generate_stream_link:{file_id}', style=enums.ButtonStyle.PRIMARY)],
