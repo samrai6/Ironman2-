@@ -172,29 +172,21 @@ class ByteStreamer:
         chunk_size: int,
     ):
         """
-        Stream only the requested Telegram chunks, matching the RTR reference
-        implementation. This keeps Watch Online and Fast Download on the same
-        byte-range streaming backend without downloading the full file first.
+        Stream requested Telegram chunks directly, following samrai6/RTR.
         """
         client = self.client
         work_loads[index] += 1
-        chunk_offset = offset // chunk_size
-        current_part = 1
+        logging.debug(f"Starting to yield file with client {index}.")
 
-        logging.debug(
-            "Starting Telegram stream: client=%s offset=%s chunks=%s",
-            index, chunk_offset, part_count
-        )
+        chunk_offset = offset // chunk_size
 
         try:
+            current_part = 1
             async for chunk in client.stream_media(
                 file_id.file_id,
                 limit=part_count,
                 offset=chunk_offset,
             ):
-                if not chunk:
-                    break
-
                 if part_count == 1:
                     yield chunk[first_part_cut:last_part_cut]
                 elif current_part == 1:
@@ -207,21 +199,18 @@ class ByteStreamer:
                 current_part += 1
                 if current_part > part_count:
                     break
-
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            logging.exception(
-                "Telegram stream failed: client=%s message_file_id=%s",
-                index, file_id.file_id
+        except (TimeoutError, AttributeError):
+            pass
+        except Exception as e:
+            logging.error(
+                "Streaming error in custom_dl.py: %s",
+                e,
+                exc_info=True,
             )
-            raise
+            pass
         finally:
-            work_loads[index] = max(0, work_loads[index] - 1)
-            logging.debug(
-                "Finished Telegram stream: client=%s parts_sent=%s",
-                index, current_part - 1
-            )
+            logging.debug(f"Finished yielding file with {current_part} parts.")
+            work_loads[index] -= 1
 
     async def clean_cache(self) -> None:
         """
