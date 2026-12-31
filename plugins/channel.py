@@ -724,11 +724,11 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
         quality_display = ", ".join(quality_parts) if quality_parts else "N/A"
         title_display = f"{filename_display} {year_val}".strip()
         return (
-            f"<b>{title_display}</b>\\n"
-            f"➩ Language : <b>{language_str}</b>\\n"
-            f"➩ Genres : <b>{genres}</b>\\n"
-            f"➩ Quality : <b>{quality_display}</b>\\n\\n"
-            f"🗿 Powered By : <a href=\"https://t.me/SKR_updates\">Click Here</a>\\n"
+            f"<b>{title_display}</b>\n"
+            f"➩ Language : <b>{language_str}</b>\n"
+            f"➩ Genres : <b>{genres}</b>\n"
+            f"➩ Quality : <b>{quality_display}</b>\n\n"
+            f"🗿 Powered By : <a href=\"https://t.me/SKR_updates\">Click Here</a>\n"
             f"🔍 <b>Sᴇᴀʀᴄʜ → {temp.B_LINK}</b>"
         )
 
