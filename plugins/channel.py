@@ -108,20 +108,26 @@ RESOLUTION_PATTERN = re.compile(
     re.IGNORECASE
 )
 SOURCE_PATTERN = re.compile(
-    r"\b(?:WEB[- ]?DL|WEBRip|BluRay|BRRip|BDRip|HDRip|HDCam|HDTC|"
-    r"CamRip|TeleSync|DVDScr|DVDRip|PreDVD|TVRip|HDTV|HEVC|AVC|"
-    r"x264|x265|H264|H265|AV1|TS|TC)\b",
+    r"\b(?:WEB[- ]?DL|WEBRip|Blu[- ]?Ray|BRRip|BDRip|BDRemux|BDRmux|"
+    r"HDRip|HDCam|HDTC|CamRip|TeleSync|DVD[- ]?Scr|DVDRip|Pre[- ]?DVD|"
+    r"TVRip|HDTV|PDTV|UHD|R5|R6|Remux|HEVC|AVC|x264|x265|H[.]?264|"
+    r"H[.]?265|AV1|TS|TC)\b",
     re.IGNORECASE
 )
 SOURCE_LABELS = {
     "web dl": "WEB-DL", "web-dl": "WEB-DL", "webdl": "WEB-DL",
-    "webrip": "WEBRip", "bluray": "BluRay", "brrip": "BRRip",
-    "bdrip": "BDRip", "hdrip": "HDRip", "hevc": "HEVC",
-    "h264": "H264", "h265": "H265", "x264": "x264", "x265": "x265",
+    "webrip": "WEBRip", "blu ray": "BluRay", "blu-ray": "BluRay",
+    "bluray": "BluRay", "brrip": "BRRip", "bdrip": "BDRip",
+    "bdremux": "BDRemux", "bdrmux": "BDRemux", "hdrip": "HDRip",
+    "hevc": "HEVC", "h264": "H.264", "h.264": "H.264",
+    "h265": "H.265", "h.265": "H.265", "x264": "x264", "x265": "x265",
     "hdtv": "HDTV", "hdcam": "HDCam", "hdtc": "HDTC",
-    "camrip": "CamRip", "telesync": "TeleSync", "dvdscr": "DVDScr",
-    "dvdrip": "DVDRip", "predvd": "PreDVD", "tvrip": "TVRip",
-    "avc": "AVC", "av1": "AV1", "ts": "TS", "tc": "TC"
+    "camrip": "CamRip", "telesync": "TeleSync", "dvd scr": "DVDScr",
+    "dvd-scr": "DVDScr", "dvdscr": "DVDScr", "dvdrip": "DVDRip",
+    "pre dvd": "PreDVD", "pre-dvd": "PreDVD", "predvd": "PreDVD",
+    "tvrip": "TVRip", "pdtv": "PDTV", "uhd": "UHD", "r5": "R5",
+    "r6": "R6", "remux": "Remux", "avc": "AVC", "av1": "AV1",
+    "ts": "TS", "tc": "TC"
 }
 
 def get_qualities(text: str) -> str:
