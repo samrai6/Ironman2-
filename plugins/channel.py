@@ -736,7 +736,7 @@ def generate_movie_message(movie_doc, base_name, kannada_only=False):
             f"🌐 Language : <b>{language_str}</b>\n\n"
             f"{genre_line}"
             f"🎥 Quality : <b>{quality_display}</b>\n\n"
-            f"🗿 Powered By : <a href=\"https://t.me/SKR_updates\"><b>Click Here</b></a>\n"
+            f"🗿 Powered By : <a href=\"https://t.me/SKR_updates\"><b>Click Here</b></a>\n\n"
             f"🔍 <b>Sᴇᴀʀᴄʜ → {temp.B_LINK}</b>"
         )
 
