@@ -84,6 +84,16 @@ def dreamxbotz_plugins_handler(app, plugins_dir: str | Path = "plugins", package
 
 async def dreamxbotz_start():
     print('\n\nInitalizing DreamxBotz')
+
+    # Bind the HTTP port immediately so Render detects the Web Service
+    # even while Telegram clients and database indexes are initializing.
+    web_app = await web_server()
+    web_runner = web.AppRunner(web_app)
+    await web_runner.setup()
+    web_site = web.TCPSite(web_runner, "0.0.0.0", PORT)
+    await web_site.start()
+    logging.info("HTTP server listening on 0.0.0.0:%s", PORT)
+
     await dreamxbotz.start()
     bot_info = await dreamxbotz.get_me()
     dreamxbotz.username = bot_info.username
@@ -119,10 +129,6 @@ async def dreamxbotz_start():
     now = datetime.now(tz)
     time = now.strftime("%H:%M:%S %p")
     await dreamxbotz.send_message(chat_id=LOG_CHANNEL, text=script.RESTART_TXT.format(temp.B_LINK, today, time))
-    app = web.AppRunner(await web_server())
-    await app.setup()
-    bind_address = "0.0.0.0"
-    await web.TCPSite(app, bind_address, PORT).start()
     asyncio.create_task(keep_alive())
     await idle()
     
