@@ -514,7 +514,7 @@ async def send_movie_update(bot, base_name, collection=None, channel_id=None):
             buttons = InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     'ɢᴇᴛ ғɪʟᴇs',
-                    f"https://t.me/{temp.U_NAME}?start=getfile-{base_name.replace(' ', '-')}",
+                    url=f"https://t.me/{temp.U_NAME}?start=getfile-{base_name.replace(' ', '-')}",
                     style="primary"
                 )
             ]])
@@ -570,7 +570,7 @@ async def update_movie_message(bot, base_name, collection=None, channel_id=None)
         buttons = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 'ɢᴇᴛ ғɪʟᴇs',
-                f"https://t.me/{temp.U_NAME}?start=getfile-{base_name.replace(' ', '-')}",
+                url=f"https://t.me/{temp.U_NAME}?start=getfile-{base_name.replace(' ', '-')}",
                 style="primary"
             )
         ]])
