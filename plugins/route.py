@@ -14,13 +14,16 @@ from info import *
 
 routes = web.RouteTableDef()
 
+
 @routes.get("/favicon.ico")
 async def favicon_route_handler(request):
     return web.FileResponse('dreamxbotz/template/favicon.ico')
 
+
 @routes.get("/", allow_head=True)
 async def root_route_handler(request):
     return web.json_response("dreamxbotz")
+
 
 @routes.get(r"/watch/{path:\S+}", allow_head=True)
 async def watch_handler(request: web.Request):
@@ -31,18 +34,28 @@ async def watch_handler(request: web.Request):
             secure_hash = match.group(1)
             id = int(match.group(2))
         else:
-            id = int(re.search(r"(\d+)(?:\/\S+)?", path).group(1))
+            id_match = re.search(r"(\d+)(?:/\S+)?", path)
+            if not id_match:
+                raise web.HTTPNotFound(text="Not found")
+            id = int(id_match.group(1))
             secure_hash = request.rel_url.query.get("hash")
-        return web.Response(text=await render_page(id, secure_hash), content_type='text/html')
+
+        return web.Response(
+            text=await render_page(id, secure_hash),
+            content_type="text/html"
+        )
     except InvalidHash as e:
         raise web.HTTPForbidden(text=e.message)
     except FIleNotFound as e:
         raise web.HTTPNotFound(text=e.message)
+    except web.HTTPNotFound:
+        raise
     except (AttributeError, BadStatusLine, ConnectionResetError):
         pass
     except Exception as e:
         logging.critical(e.with_traceback(None))
         raise web.HTTPInternalServerError(text=str(e))
+
 
 @routes.get(r"/{path:\S+}", allow_head=True)
 async def stream_handler(request: web.Request):
@@ -53,62 +66,70 @@ async def stream_handler(request: web.Request):
             secure_hash = match.group(1)
             id = int(match.group(2))
         else:
-            # Try to extract ID from path
-            id_match = re.search(r"(\d+)(?:\/\S+)?", path)
+            id_match = re.search(r"(\d+)(?:/\S+)?", path)
             if not id_match:
-                # Path doesn't contain any numeric ID - return 404
                 raise web.HTTPNotFound(text="Not found")
             id = int(id_match.group(1))
             secure_hash = request.rel_url.query.get("hash")
-        
+
         return await media_streamer(request, id, secure_hash)
     except InvalidHash as e:
         raise web.HTTPForbidden(text=e.message)
     except FIleNotFound as e:
         raise web.HTTPNotFound(text=e.message)
     except web.HTTPNotFound:
-        raise  # Re-raise HTTPNotFound without logging
+        raise
     except (AttributeError, BadStatusLine, ConnectionResetError):
         pass
     except Exception as e:
         logging.critical(e.with_traceback(None))
         raise web.HTTPInternalServerError(text=str(e))
 
+
 class_cache = {}
 
+
 async def media_streamer(request: web.Request, id: int, secure_hash: str):
-    range_header = request.headers.get("Range", 0)
-    
+    range_header = request.headers.get("Range")
+
     index = min(work_loads, key=work_loads.get)
     faster_client = multi_clients[index]
-    
+
     if MULTI_CLIENT:
-        logging.info(f"Client {index} is now serving {request.remote}")
+        logging.info("Client %s is now serving %s", index, request.remote)
 
     if faster_client in class_cache:
         tg_connect = class_cache[faster_client]
-        logging.debug(f"Using cached ByteStreamer object for client {index}")
+        logging.debug("Using cached ByteStreamer object for client %s", index)
     else:
-        logging.debug(f"Creating new ByteStreamer object for client {index}")
+        logging.debug("Creating new ByteStreamer object for client %s", index)
         tg_connect = ByteStreamer(faster_client)
         class_cache[faster_client] = tg_connect
+
     file_id = await tg_connect.get_file_properties(id)
-    
-    if file_id.unique_id[:6] != secure_hash:
-        logging.debug(f"Invalid hash for message with ID {id}")
+
+    if not secure_hash or file_id.unique_id[:6] != secure_hash:
+        logging.debug("Invalid hash for message with ID %s", id)
         raise InvalidHash
-    
+
     file_size = file_id.file_size
 
     if range_header:
-        from_bytes, until_bytes = range_header.replace("bytes=", "").split("-")
-        from_bytes = int(from_bytes)
-        until_bytes = int(until_bytes) if until_bytes else file_size - 1
+        try:
+            from_bytes, until_bytes = range_header.replace("bytes=", "").split("-", 1)
+            from_bytes = int(from_bytes)
+            until_bytes = int(until_bytes) if until_bytes else file_size - 1
+        except (ValueError, TypeError):
+            return web.Response(
+                status=416,
+                body="416: Range not satisfiable",
+                headers={"Content-Range": f"bytes */{file_size}"},
+            )
     else:
         from_bytes = request.http_range.start or 0
         until_bytes = (request.http_range.stop or file_size) - 1
 
-    if (until_bytes > file_size) or (from_bytes < 0) or (until_bytes < from_bytes):
+    if from_bytes >= file_size or from_bytes < 0 or until_bytes < from_bytes:
         return web.Response(
             status=416,
             body="416: Range not satisfiable",
@@ -123,14 +144,14 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
     last_part_cut = until_bytes % chunk_size + 1
 
     req_length = until_bytes - from_bytes + 1
-    part_count = math.ceil(until_bytes / chunk_size) - math.floor(offset / chunk_size)
+    part_count = math.ceil((until_bytes + 1) / chunk_size) - math.floor(offset / chunk_size)
+
     body = tg_connect.yield_file(
         file_id, index, offset, first_part_cut, last_part_cut, part_count, chunk_size
     )
 
     mime_type = file_id.mime_type
     file_name = file_id.file_name
-    disposition = "attachment"
 
     if mime_type:
         if not file_name:
@@ -139,25 +160,27 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
             except (IndexError, AttributeError):
                 file_name = f"{secrets.token_hex(2)}.unknown"
     else:
-        if file_name:
-            mime_type = mimetypes.guess_type(file_id.file_name)
-        else:
-            mime_type = "application/octet-stream"
+        mime_type = mimetypes.guess_type(file_name)[0] if file_name else None
+        mime_type = mime_type or "application/octet-stream"
+        if not file_name:
             file_name = f"{secrets.token_hex(2)}.unknown"
+
+    resp_headers = {
+        "Content-Type": mime_type,
+        "Content-Length": str(req_length),
+        "Content-Disposition": f'inline; filename="{file_name}"',
+        "Accept-Ranges": "bytes",
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Range, Content-Type",
+        "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges",
+    }
+
+    if range_header:
+        resp_headers["Content-Range"] = f"bytes {from_bytes}-{until_bytes}/{file_size}"
 
     return web.Response(
         status=206 if range_header else 200,
         body=body,
-        headers={
-            "Content-Type": f"{mime_type}",
-            "Content-Range": f"bytes {from_bytes}-{until_bytes}/{file_size}",
-            "Content-Length": str(req_length),
-            "Content-Disposition": f'inline; filename="{file_name}"',  # inline for streaming
-            "Accept-Ranges": "bytes",
-            # CORS headers for JSMKV
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-            "Access-Control-Allow-Headers": "Range, Content-Type",
-            "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges",
-        },
+        headers=resp_headers,
     )
