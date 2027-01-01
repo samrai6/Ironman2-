@@ -146,19 +146,23 @@
         .player-wrapper {
             position: relative;
             isolation: isolate;
-            margin-bottom: 1.5rem;
+            margin: 0 0 1.5rem;
             border-radius: 20px;
             overflow: hidden;
+            transform: perspective(1100px) translateY(0) rotateX(0deg);
+            transform-origin: center center;
             background:
-                linear-gradient(145deg, rgba(196, 181, 253, 0.12), transparent 22%),
-                linear-gradient(180deg, rgba(139, 92, 246, 0.08), var(--bg-secondary) 38%);
-            border: 1px solid rgba(196, 181, 253, 0.38);
+                linear-gradient(145deg, rgba(196, 181, 253, 0.14), transparent 24%),
+                linear-gradient(180deg, rgba(139, 92, 246, 0.10), var(--bg-secondary) 40%);
+            border: 1px solid rgba(196, 181, 253, 0.42);
             box-shadow:
-                0 0 0 1px rgba(139, 92, 246, 0.10),
-                0 0 22px rgba(139, 92, 246, 0.16),
-                0 18px 48px rgba(0, 0, 0, 0.46),
-                inset 0 1px 0 rgba(255, 255, 255, 0.22),
-                inset 0 0 24px rgba(139, 92, 246, 0.07);
+                0 2px 0 rgba(233, 213, 255, 0.18),
+                0 8px 0 rgba(76, 29, 149, 0.18),
+                0 22px 42px rgba(0, 0, 0, 0.48),
+                0 0 26px rgba(139, 92, 246, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.24);
+            transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms ease;
+            animation: playerFloat 4.8s ease-in-out infinite;
         }
 
         .player-wrapper::after {
@@ -168,9 +172,38 @@
             left: 8%;
             right: 8%;
             height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(233, 213, 255, 0.9), transparent);
+            background: linear-gradient(90deg, transparent, rgba(233, 213, 255, 0.95), transparent);
             pointer-events: none;
             z-index: 3;
+        }
+
+        @keyframes playerFloat {
+            0%, 100% {
+                transform: perspective(1100px) translateY(0) rotateX(0deg);
+            }
+            50% {
+                transform: perspective(1100px) translateY(-4px) rotateX(0.35deg);
+            }
+        }
+
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            .player-wrapper:hover {
+                animation-play-state: paused;
+                transform: perspective(1100px) translateY(-7px) rotateX(1deg);
+                box-shadow:
+                    0 3px 0 rgba(233, 213, 255, 0.22),
+                    0 11px 0 rgba(76, 29, 149, 0.20),
+                    0 30px 54px rgba(0, 0, 0, 0.52),
+                    0 0 34px rgba(139, 92, 246, 0.25),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .player-wrapper {
+                animation: none;
+                transition: none;
+            }
         }
 
         .video-container {
