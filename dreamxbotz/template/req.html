@@ -977,32 +977,55 @@
         }
 
         /* Premium metadata and compact mobile layout */
-        .file-specs {
+        .content-data {
+            position: relative;
+            margin: 0.35rem 0 1.15rem;
+            padding: 1rem;
+            border: 1px solid rgba(196, 181, 253, 0.30);
+            border-radius: 16px;
+            background: linear-gradient(145deg, rgba(139, 92, 246, 0.13), rgba(15, 23, 42, 0.72) 52%, rgba(76, 29, 149, 0.16));
+            box-shadow: 0 5px 0 rgba(76, 29, 149, 0.20), 0 14px 28px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(167, 139, 250, 0.12);
+        }
+        .content-data-heading {
             display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            margin: -0.25rem 0 1rem;
-        }
-        .spec-badge {
-            display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
-            padding: 0.38rem 0.7rem;
-            border: 1px solid rgba(167, 139, 250, 0.28);
-            border-radius: 999px;
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(109, 40, 217, 0.08));
-            color: #ddd6fe;
-            font-size: 0.75rem;
-            line-height: 1.2;
-            font-weight: 650;
-            letter-spacing: 0.01em;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.65rem;
+            color: #e9ddff;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
         }
-        .spec-badge .spec-label {
-            color: #a78bfa;
+        .content-data-status {
+            padding: 0.22rem 0.55rem;
+            border: 1px solid rgba(74, 222, 128, 0.28);
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.10);
+            color: #86efac;
             font-size: 0.65rem;
-            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+        .content-data-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.16rem;
+            padding: 0.58rem 0.15rem;
+            border-top: 1px solid rgba(196, 181, 253, 0.13);
+        }
+        .content-data-label {
+            color: #a78bfa;
+            font-size: 0.64rem;
+            font-weight: 750;
+            letter-spacing: 0.09em;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+        }
+        .content-data-value {
+            color: #f5f3ff;
+            font-size: 0.86rem;
+            font-weight: 650;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
         }
         .brand-mark {
             display: inline-flex;
@@ -1114,7 +1137,7 @@
 
             <div class="info-card">
                 <h1 class="file-title">{{file_name}}</h1>
-                <div class="file-specs" id="file-specs" aria-label="Movie details"></div>
+                <div class="content-data" id="content-data" aria-label="Content data"></div>
 
                 <div class="file-meta">
                     <span class="meta-tag">
@@ -1751,31 +1774,54 @@
         }
 
 
-        function renderFileSpecs() {
-            const target = document.getElementById("file-specs");
+        function renderContentData() {
+            const target = document.getElementById("content-data");
             const title = document.querySelector(".file-title");
+            const video = document.getElementById("player");
             if (!target || !title) return;
-            const raw = title.textContent || "";
-            const specs = [];
-            const quality = raw.match(/(?:2160p|1440p|1080p|720p|576p|480p|4K| UHD|HD)/i);
-            const size = raw.match(/\b\d+(?:\.\d+)?\s?(?:GB|MB)\b/i);
+
+            const raw = title.textContent.trim();
             const languages = ["Kannada", "Hindi", "English", "Tamil", "Telugu", "Malayalam", "Bengali", "Marathi", "Punjabi", "Japanese", "Korean"];
-            const language = languages.find((name) => new RegExp("\\b" + name + "\\b", "i").test(raw));
-            if (quality) specs.push(["Quality", quality[0].trim().toUpperCase()]);
-            if (size) specs.push(["Size", size[0].replace(/\s+/g, "").toUpperCase()]);
-            if (language) specs.push(["Language", language]);
+            const language = languages.find((name) => new RegExp("\\b" + name + "\\b", "i").test(raw)) || "Not specified";
+            const size = (raw.match(/\b\d+(?:\.\d+)?\s?(?:GB|MB)\b/i) || [])[0] || "Not specified";
+            const durationText = () => {
+                if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return "Loading video info…";
+                const total = Math.floor(video.duration / 60);
+                const hours = Math.floor(total / 60);
+                const minutes = total % 60;
+                return hours ? hours + "h " + minutes + "m" : minutes + "m";
+            };
+
             target.replaceChildren();
-            specs.forEach(([label, value]) => {
-                const badge = document.createElement("span");
-                badge.className = "spec-badge";
+            const heading = document.createElement("div");
+            heading.className = "content-data-heading";
+            const headingText = document.createElement("span");
+            headingText.textContent = "CONTENT DATA";
+            const status = document.createElement("span");
+            status.className = "content-data-status";
+            status.textContent = "Now showing";
+            heading.append(headingText, status);
+            target.appendChild(heading);
+
+            [["File name", raw], ["Size", size], ["Language", language], ["Duration", durationText()]].forEach(([label, value]) => {
+                const row = document.createElement("div");
+                row.className = "content-data-row";
                 const key = document.createElement("span");
-                key.className = "spec-label";
+                key.className = "content-data-label";
                 key.textContent = label;
                 const val = document.createElement("span");
+                val.className = "content-data-value";
                 val.textContent = value;
-                badge.append(key, val);
-                target.appendChild(badge);
+                row.append(key, val);
+                target.appendChild(row);
             });
+
+            if (video) {
+                video.addEventListener("loadedmetadata", () => {
+                    const durationValue = target.querySelectorAll(".content-data-value")[3];
+                    if (durationValue) durationValue.textContent = durationText();
+                }, { once: true });
+            }
         }
 
         function cleanFileName() {
@@ -1798,7 +1844,7 @@
                     .trim();
                 fileTitle.textContent = cleanedName;
             }
-            renderFileSpecs();
+            renderContentData();
         }
 
         function scrollToVideoSection() {
