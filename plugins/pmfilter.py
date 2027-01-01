@@ -437,7 +437,7 @@ async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
             " ",
             original_search
         )
-        search = re.sub(r"\\s+", " ", search).strip()
+        search = re.sub(r"\s+", " ", search).strip()
         if qual != "homepage":
             search = f"{search} {qual.upper()}".strip()
 
