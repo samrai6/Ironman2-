@@ -1269,7 +1269,64 @@
             .actions .btn { font-size: 0.68rem; padding: 0.58rem 0.3rem; }
         }
 
-    </style>
+    
+        /* SKR premium Watch Now finish — applied to the live Ironman2 repo */
+        .header {
+            top: 10px;
+            left: 12px;
+            right: 12px;
+            border: 1px solid rgba(196, 181, 253, .22);
+            border-radius: 18px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .34), 0 0 22px rgba(139, 92, 246, .10);
+        }
+        .header-content { padding: .75rem 1.1rem; }
+        .mobile-menu {
+            padding: .55rem .7rem;
+            border: 1px solid rgba(196, 181, 253, .24);
+            border-radius: 11px;
+            background: rgba(139, 92, 246, .12);
+            transition: transform .2s ease, background .2s ease;
+        }
+        .mobile-menu:active { transform: scale(.94); }
+        .info-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, .88), rgba(15, 23, 42, .82));
+            border: 1px solid rgba(196, 181, 253, .20);
+            box-shadow: 0 3px 0 rgba(196, 181, 253, .08), 0 16px 34px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255,255,255,.07);
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+        .btn {
+            border-radius: 13px;
+            box-shadow: 0 3px 0 rgba(2, 6, 23, .55), 0 8px 18px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255,255,255,.10);
+            transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+        }
+        .btn:active {
+            transform: translateY(2px) scale(.985);
+            box-shadow: 0 1px 0 rgba(2, 6, 23, .55), 0 3px 9px rgba(0, 0, 0, .22);
+        }
+        .btn-primary {
+            background: linear-gradient(145deg, #a78bfa 0%, #8b5cf6 48%, #6d28d9 100%);
+            border: 1px solid rgba(221, 214, 254, .42);
+            box-shadow: 0 3px 0 #4c1d95, 0 9px 20px rgba(109, 40, 217, .30), inset 0 1px 0 rgba(255,255,255,.28);
+        }
+        .btn-primary:hover {
+            filter: brightness(1.08);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 0 #4c1d95, 0 15px 26px rgba(109, 40, 217, .38), inset 0 1px 0 rgba(255,255,255,.32);
+        }
+        .card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, .88), rgba(15, 23, 42, .84));
+            border-color: rgba(196, 181, 253, .18);
+            box-shadow: 0 3px 0 rgba(76, 29, 149, .20), 0 14px 30px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255,255,255,.06);
+        }
+        @media (max-width: 768px) {
+            .header { top: 7px; left: 8px; right: 8px; }
+            .header-content { padding: .65rem .85rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .info-card, .btn, .mobile-menu { transition: none; }
+        }
+
+</style>
 </head>
 
 <body>
