@@ -2090,6 +2090,7 @@
                     .replace(/\.mp4/gi, " ")
                     .replace(/mkv/gi, " ")
                     .replace(/mp4/gi, " ")
+                    .replace(/\s+QU$/i, "")
                     .replace(/\s+/g, " ")
                     .trim();
                 fileTitle.textContent = cleanedName;
