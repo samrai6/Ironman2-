@@ -1146,7 +1146,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
             log_msg = await client.send_cached_media(chat_id=BIN_CHANNEL, file_id=file_id)
             logger.info("[STREAM] Cached media sent | bin_message_id=%s", log_msg.id)
             fileName = quote_plus(get_name(log_msg))
-            dreamx_stream = f"{URL}watch/{log_msg.id}/{fileName}?hash={get_hash(log_msg)}"
+            dreamx_stream = f"{WATCH_URL}watch/{log_msg.id}/{fileName}?hash={get_hash(log_msg)}"
             dreamx_download = f"{URL}{log_msg.id}/{fileName}?hash={get_hash(log_msg)}"
             logger.info("[STREAM] URLs created | watch=%s | download=%s", dreamx_stream, dreamx_download)
             await query.answer(MSG_ALRT)
