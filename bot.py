@@ -35,6 +35,9 @@ botStartTime = time.time()
 async def dreamxbotz_start():
     print('\n\nInitalizing DreamxBotz')
 
+    # Match RTR: bind the Telegram client to this running event loop before start().
+    dreamxbotz.loop = asyncio.get_running_loop()
+
     # Bind the HTTP port immediately so Render detects the Web Service
     # even while Telegram clients and database indexes are initializing.
     web_app = await web_server()
