@@ -1563,19 +1563,17 @@
                 );
             };
 
-            const seekBy = (seconds, side) => {
+            const seekForward = () => {
                 if (!Number.isFinite(video.duration) || video.duration <= 0) return;
-                const nextTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
+                const nextTime = Math.min(video.duration, video.currentTime + 10);
                 try {
                     video.currentTime = nextTime;
                 } catch (error) {
-                    console.warn("SKR seek failed:", error);
+                    console.warn("SKR forward seek failed:", error);
                     return;
                 }
-                feedback.className = "skr-seek-feedback " + side;
-                feedback.innerHTML = seconds < 0
-                    ? '<span aria-hidden="true">↶</span><span>-10 SEC</span>'
-                    : '<span aria-hidden="true">↷</span><span>+10 SEC</span>';
+                feedback.className = "skr-seek-feedback right";
+                feedback.innerHTML = '<span aria-hidden="true">↷</span><span>+10 SEC</span>';
                 void feedback.offsetWidth;
                 feedback.classList.add("show");
                 window.clearTimeout(feedbackTimer);
@@ -1592,6 +1590,11 @@
                 const bounds = container.getBoundingClientRect();
                 if (!bounds.width || clientX < bounds.left || clientX > bounds.right) return;
                 const side = clientX < bounds.left + bounds.width / 2 ? "left" : "right";
+                if (side !== "right") {
+                    lastTapAt = 0;
+                    lastTapSide = "";
+                    return;
+                }
                 const now = Date.now();
 
                 if (
@@ -1599,7 +1602,7 @@
                     now - lastTapAt <= 450 &&
                     Math.abs(clientX - lastTapX) <= Math.max(70, bounds.width * 0.18)
                 ) {
-                    seekBy(side === "left" ? -10 : 10, side);
+                    seekForward();
                     lastTapAt = 0;
                     lastTapSide = "";
                 } else {
@@ -1627,7 +1630,7 @@
                 event.preventDefault();
                 const bounds = container.getBoundingClientRect();
                 const side = event.clientX < bounds.left + bounds.width / 2 ? "left" : "right";
-                seekBy(side === "left" ? -10 : 10, side);
+                if (side === "right") seekForward();
             });
         }
 
