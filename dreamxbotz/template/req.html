@@ -1014,22 +1014,20 @@
             border-top: 1px solid rgba(196, 181, 253, 0.13);
         }
         .content-data-facts {
-            display: flex;
-            align-items: center;
-            flex-wrap: nowrap;
-            gap: 0.55rem;
-            padding: 0.65rem 0.15rem 0.15rem;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+            padding: 0.75rem 0.15rem 0.15rem;
             border-top: 1px solid rgba(196, 181, 253, 0.13);
-            overflow-x: auto;
-            scrollbar-width: none;
         }
-        .content-data-facts::-webkit-scrollbar { display: none; }
         .content-data-fact {
-            display: inline-flex;
-            align-items: baseline;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             gap: 0.28rem;
-            flex: 0 0 auto;
-            white-space: nowrap;
+            min-width: 0;
+            text-align: center;
             font-size: 0.72rem;
         }
         .content-data-fact .content-data-label { font-size: 0.58rem; }
@@ -1841,14 +1839,8 @@
 
             const facts = document.createElement("div");
             facts.className = "content-data-facts";
-            [["Size", size], ["Language", language], ["Duration", durationText()]].forEach(([label, value], index) => {
-                if (index) {
-                    const separator = document.createElement("span");
-                    separator.className = "content-data-separator";
-                    separator.textContent = "•";
-                    facts.appendChild(separator);
-                }
-                const item = document.createElement("span");
+            [["Size", size], ["Language", language], ["Duration", durationText()]].forEach(([label, value]) => {
+                const item = document.createElement("div");
                 item.className = "content-data-fact";
                 const key = document.createElement("span");
                 key.className = "content-data-label";
