@@ -1717,7 +1717,7 @@
             if (fileTitle) {
                 let cleanedName = fileTitle.textContent;
                 cleanedName = cleanedName
-                    .replace(/^\\s*@?[A-Za-z0-9_]{2,32}\\s*[-:|🍿]*\\s*/u, (prefix) => prefix.includes("@") ? "" : prefix)
+                    .replace(/^\s*@[^\s:|🍿]{2,64}\s*[-:|🍿]*\s*/u, "")
                     .replace(/\./g, " ")
                     .replace(/\[/g, " ")
                     .replace(/\]/g, " ")
