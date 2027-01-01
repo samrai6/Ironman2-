@@ -1013,6 +1013,31 @@
             padding: 0.58rem 0.15rem;
             border-top: 1px solid rgba(196, 181, 253, 0.13);
         }
+        .content-data-facts {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 0.55rem;
+            padding: 0.65rem 0.15rem 0.15rem;
+            border-top: 1px solid rgba(196, 181, 253, 0.13);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .content-data-facts::-webkit-scrollbar { display: none; }
+        .content-data-fact {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.28rem;
+            flex: 0 0 auto;
+            white-space: nowrap;
+            font-size: 0.72rem;
+        }
+        .content-data-fact .content-data-label { font-size: 0.58rem; }
+        .content-data-fact .content-data-value { font-size: 0.72rem; }
+        .content-data-separator {
+            color: rgba(196, 181, 253, 0.45);
+            font-size: 0.75rem;
+        }
         .content-data-label {
             color: #a78bfa;
             font-size: 0.64rem;
@@ -1803,22 +1828,42 @@
             heading.append(headingText, status);
             target.appendChild(heading);
 
-            [["File name", raw], ["Size", size], ["Language", language], ["Duration", durationText()]].forEach(([label, value]) => {
-                const row = document.createElement("div");
-                row.className = "content-data-row";
+            const fileRow = document.createElement("div");
+            fileRow.className = "content-data-row";
+            const fileKey = document.createElement("span");
+            fileKey.className = "content-data-label";
+            fileKey.textContent = "File name";
+            const fileValue = document.createElement("span");
+            fileValue.className = "content-data-value";
+            fileValue.textContent = raw;
+            fileRow.append(fileKey, fileValue);
+            target.appendChild(fileRow);
+
+            const facts = document.createElement("div");
+            facts.className = "content-data-facts";
+            [["Size", size], ["Language", language], ["Duration", durationText()]].forEach(([label, value], index) => {
+                if (index) {
+                    const separator = document.createElement("span");
+                    separator.className = "content-data-separator";
+                    separator.textContent = "•";
+                    facts.appendChild(separator);
+                }
+                const item = document.createElement("span");
+                item.className = "content-data-fact";
                 const key = document.createElement("span");
                 key.className = "content-data-label";
                 key.textContent = label;
                 const val = document.createElement("span");
                 val.className = "content-data-value";
                 val.textContent = value;
-                row.append(key, val);
-                target.appendChild(row);
+                item.append(key, val);
+                facts.appendChild(item);
             });
+            target.appendChild(facts);
 
             if (video) {
                 video.addEventListener("loadedmetadata", () => {
-                    const durationValue = target.querySelectorAll(".content-data-value")[3];
+                    const durationValue = facts.querySelector(".content-data-fact:last-child .content-data-value");
                     if (durationValue) durationValue.textContent = durationText();
                 }, { once: true });
             }
