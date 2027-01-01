@@ -220,6 +220,7 @@
 
         .video-container {
             position: relative;
+            touch-action: pan-y;
             width: 100%;
             padding-bottom: 56.25%;
 
@@ -1532,48 +1533,75 @@
 
             let lastTapAt = 0;
             let lastTapSide = "";
-            let feedbackTimer;
+            let lastTapX = 0;
+            let feedbackTimer = 0;
+
+            const isControlTarget = (target) => {
+                const element = target && target.nodeType === 1 ? target : target?.parentElement;
+                return !!element?.closest(
+                    ".plyr__controls, .plyr__menu, .aspect-dropdown, .volume-popup, button, a, input"
+                );
+            };
+
             const seekBy = (seconds, side) => {
                 if (!Number.isFinite(video.duration) || video.duration <= 0) return;
                 const nextTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
-                video.currentTime = nextTime;
+                try {
+                    video.currentTime = nextTime;
+                } catch (error) {
+                    console.warn("SKR seek failed:", error);
+                    return;
+                }
                 feedback.className = "skr-seek-feedback " + side;
                 feedback.innerHTML = seconds < 0
                     ? '<span aria-hidden="true">↶</span><span>10 seconds</span>'
                     : '<span aria-hidden="true">↷</span><span>10 seconds</span>';
                 void feedback.offsetWidth;
                 feedback.classList.add("show");
-                clearTimeout(feedbackTimer);
-                feedbackTimer = setTimeout(() => feedback.classList.remove("show"), 680);
+                window.clearTimeout(feedbackTimer);
+                feedbackTimer = window.setTimeout(() => feedback.classList.remove("show"), 680);
             };
 
-            const isControlTarget = (target) => !!target.closest(
-                ".plyr__controls, .plyr__menu, .aspect-dropdown, .volume-popup, button, a, input"
-            );
+            const handleTap = (clientX, target) => {
+                if (isControlTarget(target)) {
+                    lastTapAt = 0;
+                    lastTapSide = "";
+                    return;
+                }
 
-            const handleDoubleTap = (clientX, target) => {
-                if (isControlTarget(target)) return;
                 const bounds = container.getBoundingClientRect();
+                if (!bounds.width || clientX < bounds.left || clientX > bounds.right) return;
                 const side = clientX < bounds.left + bounds.width / 2 ? "left" : "right";
                 const now = Date.now();
-                if (side === lastTapSide && now - lastTapAt < 420) {
+
+                if (
+                    side === lastTapSide &&
+                    now - lastTapAt <= 450 &&
+                    Math.abs(clientX - lastTapX) <= Math.max(70, bounds.width * 0.18)
+                ) {
                     seekBy(side === "left" ? -10 : 10, side);
                     lastTapAt = 0;
                     lastTapSide = "";
                 } else {
                     lastTapAt = now;
                     lastTapSide = side;
+                    lastTapX = clientX;
                 }
             };
 
-            // Android/iOS: use touchend directly; pointerup can be swallowed by player overlays.
-            container.addEventListener("touchend", (event) => {
-                if (!event.changedTouches || event.changedTouches.length !== 1) return;
-                const touch = event.changedTouches[0];
-                handleDoubleTap(touch.clientX, event.target);
-            }, { passive: true, capture: true });
+            if (window.PointerEvent) {
+                container.addEventListener("pointerup", (event) => {
+                    if (event.pointerType !== "touch") return;
+                    handleTap(event.clientX, event.target);
+                }, { passive: true, capture: true });
+            } else {
+                container.addEventListener("touchend", (event) => {
+                    if (!event.changedTouches || event.changedTouches.length !== 1) return;
+                    const touch = event.changedTouches[0];
+                    handleTap(touch.clientX, event.target);
+                }, { passive: true, capture: true });
+            }
 
-            // Desktop double-click support.
             container.addEventListener("dblclick", (event) => {
                 if (isControlTarget(event.target)) return;
                 event.preventDefault();
