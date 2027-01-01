@@ -1147,7 +1147,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
             logger.info("[STREAM] Cached media sent | bin_message_id=%s", log_msg.id)
             fileName = quote_plus(get_name(log_msg))
             dreamx_stream = f"{WATCH_URL}{log_msg.id}/{fileName}?hash={get_hash(log_msg)}"
-            dreamx_download = f"{URL}{log_msg.id}/{fileName}?hash={get_hash(log_msg)}"
+            dreamx_download = f"{URL}{log_msg.id}/{fileName}?hash={get_hash(log_msg)}&download=1"
             logger.info("[STREAM] URLs created | watch=%s | download=%s", dreamx_stream, dreamx_download)
             await query.answer(MSG_ALRT)
             await asyncio.sleep(1)
