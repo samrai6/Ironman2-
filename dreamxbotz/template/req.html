@@ -909,6 +909,99 @@
             scroll-behavior: smooth;
             scroll-padding-top: 70px;
         }
+
+        /* Premium metadata and compact mobile layout */
+        .file-specs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: -0.25rem 0 1rem;
+        }
+        .spec-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.38rem 0.7rem;
+            border: 1px solid rgba(167, 139, 250, 0.28);
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(109, 40, 217, 0.08));
+            color: #ddd6fe;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            font-weight: 650;
+            letter-spacing: 0.01em;
+        }
+        .spec-badge .spec-label {
+            color: #a78bfa;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            color: #e9ddff;
+            font-weight: 800;
+            letter-spacing: 0.09em;
+        }
+        .brand-mark::before {
+            content: "";
+            width: 9px;
+            height: 9px;
+            border-radius: 3px;
+            background: linear-gradient(135deg, #c4b5fd, #7c3aed);
+            box-shadow: 0 0 14px rgba(139, 92, 246, 0.65);
+        }
+        .footer {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.12), rgba(76, 29, 149, 0.12));
+            padding: 1.5rem 1rem;
+        }
+        .footer-brand {
+            display: block;
+            margin-bottom: 0.25rem;
+            color: #c4b5fd;
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+        }
+        .footer-note {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+        @media (max-width: 768px) {
+            .header-content { padding: 0.7rem 1rem; }
+            .logo { font-size: 1.15rem; }
+            .slogan { padding: 4.35rem 0.75rem 0.2rem; font-size: 0.8rem; }
+            .container { padding: 0.7rem 0.75rem 1.25rem; }
+            .player-wrapper { margin-bottom: 0.75rem; border-radius: 14px; }
+            .info-card { padding: 1rem; margin-bottom: 0.85rem; border-radius: 14px; }
+            .file-title { font-size: 1.08rem; line-height: 1.35; margin-bottom: 0.65rem; }
+            .file-meta { gap: 0.4rem; margin-bottom: 0.8rem; }
+            .meta-tag { padding: 0.3rem 0.6rem; font-size: 0.7rem; }
+            .file-specs { gap: 0.4rem; margin-bottom: 0.8rem; }
+            .spec-badge { padding: 0.32rem 0.58rem; font-size: 0.68rem; }
+            .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+            .actions .btn { min-width: 0; width: 100%; padding: 0.62rem 0.45rem; gap: 0.35rem; font-size: 0.74rem; border-radius: 10px; }
+            .actions .dropdown { width: auto; display: block; }
+            .actions .dropdown .btn { width: 100%; }
+            .actions .dropdown-menu { min-width: 220px; }
+            .cards-section { margin: 1.5rem 0 0; }
+            .section-header { margin-bottom: 1rem; }
+            .section-title { font-size: 1.35rem; }
+            .cards-grid { gap: 0.75rem; }
+            .card { padding: 1.15rem; border-radius: 14px; }
+            .card-icon { width: 38px; height: 38px; margin-bottom: 0.75rem; }
+            .card h3 { font-size: 1.05rem; margin-bottom: 0.4rem; }
+            .card p { margin-bottom: 0.8rem; font-size: 0.8rem; }
+            .footer { padding: 1.2rem 0.75rem; }
+        }
+        @media (max-width: 380px) {
+            .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .actions .btn { font-size: 0.68rem; padding: 0.58rem 0.3rem; }
+        }
+
     </style>
 </head>
 
@@ -916,7 +1009,7 @@
 
     <header class="header">
         <div class="header-content">
-            <a href="https://t.me/AirbrotherBot" class="logo"> SKR UPDATES </a>
+            <a href="https://t.me/SKR_updates" class="logo"><span class="brand-mark">SKR UPDATES</span></a>
 
             <nav class="nav">
                 <a href="#video-section">Stream</a>
@@ -955,6 +1048,7 @@
 
             <div class="info-card">
                 <h1 class="file-title">{{file_name}}</h1>
+                <div class="file-specs" id="file-specs" aria-label="Movie details"></div>
 
                 <div class="file-meta">
                     <span class="meta-tag">
@@ -1108,10 +1202,9 @@
 
 
     <footer class="footer">
-        <p>
-            &copy; 2026 <a href="https://t.me/AirbrotherBot">AirbrotherBot</a>. All Rights
-            Reserved.
-        </p>
+        <span class="footer-brand">SKR UPDATES</span>
+        <p class="footer-note">Stream smarter. Watch anywhere.</p>
+        <p class="footer-note">&copy; 2027 <a href="https://t.me/SKR_updates">SKR UPDATES</a>. All rights reserved.</p>
     </footer>
 
 
@@ -1591,6 +1684,34 @@
             }
         }
 
+
+        function renderFileSpecs() {
+            const target = document.getElementById("file-specs");
+            const title = document.querySelector(".file-title");
+            if (!target || !title) return;
+            const raw = title.textContent || "";
+            const specs = [];
+            const quality = raw.match(/(?:2160p|1440p|1080p|720p|576p|480p|4K| UHD|HD)/i);
+            const size = raw.match(/\b\d+(?:\.\d+)?\s?(?:GB|MB)\b/i);
+            const languages = ["Kannada", "Hindi", "English", "Tamil", "Telugu", "Malayalam", "Bengali", "Marathi", "Punjabi", "Japanese", "Korean"];
+            const language = languages.find((name) => new RegExp("\\b" + name + "\\b", "i").test(raw));
+            if (quality) specs.push(["Quality", quality[0].trim().toUpperCase()]);
+            if (size) specs.push(["Size", size[0].replace(/\s+/g, "").toUpperCase()]);
+            if (language) specs.push(["Language", language]);
+            target.replaceChildren();
+            specs.forEach(([label, value]) => {
+                const badge = document.createElement("span");
+                badge.className = "spec-badge";
+                const key = document.createElement("span");
+                key.className = "spec-label";
+                key.textContent = label;
+                const val = document.createElement("span");
+                val.textContent = value;
+                badge.append(key, val);
+                target.appendChild(badge);
+            });
+        }
+
         function cleanFileName() {
             const fileTitle = document.querySelector(".file-title");
             if (fileTitle) {
@@ -1611,6 +1732,7 @@
                     .trim();
                 fileTitle.textContent = cleanedName;
             }
+            renderFileSpecs();
         }
 
         function scrollToVideoSection() {
