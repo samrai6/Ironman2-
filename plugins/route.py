@@ -90,8 +90,6 @@ class_cache = {}
 
 
 async def media_streamer(request: web.Request, id: int, secure_hash: str):
-    range_header = request.headers.get("Range")
-
     index = min(work_loads, key=work_loads.get)
     faster_client = multi_clients[index]
 
@@ -100,9 +98,7 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
 
     if faster_client in class_cache:
         tg_connect = class_cache[faster_client]
-        logging.debug("Using cached ByteStreamer object for client %s", index)
     else:
-        logging.debug("Creating new ByteStreamer object for client %s", index)
         tg_connect = ByteStreamer(faster_client)
         class_cache[faster_client] = tg_connect
 
@@ -113,38 +109,58 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
         raise InvalidHash
 
     file_size = file_id.file_size
+    range_header = request.headers.get("Range")
+    status = 200
 
     if range_header:
-        try:
-            from_bytes, until_bytes = range_header.replace("bytes=", "").split("-", 1)
-            from_bytes = int(from_bytes)
-            until_bytes = int(until_bytes) if until_bytes else file_size - 1
-        except (ValueError, TypeError):
+        match = re.fullmatch(r"bytes=(\\d*)-(\\d*)", range_header.strip())
+        if not match or "," in range_header or file_size <= 0:
             return web.Response(
                 status=416,
-                body="416: Range not satisfiable",
+                text="416: Range not satisfiable",
                 headers={"Content-Range": f"bytes */{file_size}"},
             )
-    else:
-        from_bytes = request.http_range.start or 0
-        until_bytes = (request.http_range.stop or file_size) - 1
 
-    if from_bytes >= file_size or from_bytes < 0 or until_bytes < from_bytes:
-        return web.Response(
-            status=416,
-            body="416: Range not satisfiable",
-            headers={"Content-Range": f"bytes */{file_size}"},
-        )
+        first, last = match.groups()
+        if not first and not last:
+            return web.Response(
+                status=416,
+                text="416: Range not satisfiable",
+                headers={"Content-Range": f"bytes */{file_size}"},
+            )
+        if not first:
+            suffix_length = int(last)
+            if suffix_length <= 0:
+                return web.Response(
+                    status=416,
+                    text="416: Range not satisfiable",
+                    headers={"Content-Range": f"bytes */{file_size}"},
+                )
+            from_bytes = max(file_size - suffix_length, 0)
+            until_bytes = file_size - 1
+        else:
+            from_bytes = int(first)
+            until_bytes = int(last) if last else file_size - 1
+
+        if from_bytes >= file_size or from_bytes < 0 or until_bytes < from_bytes:
+            return web.Response(
+                status=416,
+                text="416: Range not satisfiable",
+                headers={"Content-Range": f"bytes */{file_size}"},
+            )
+
+        until_bytes = min(until_bytes, file_size - 1)
+        status = 206
+    else:
+        from_bytes = 0
+        until_bytes = file_size - 1
 
     chunk_size = 1024 * 1024
-    until_bytes = min(until_bytes, file_size - 1)
-
     offset = from_bytes - (from_bytes % chunk_size)
     first_part_cut = from_bytes - offset
     last_part_cut = until_bytes % chunk_size + 1
-
     req_length = until_bytes - from_bytes + 1
-    part_count = math.ceil((until_bytes + 1) / chunk_size) - math.floor(offset / chunk_size)
+    part_count = math.ceil((until_bytes + 1) / chunk_size) - (offset // chunk_size)
 
     body = tg_connect.yield_file(
         file_id, index, offset, first_part_cut, last_part_cut, part_count, chunk_size
@@ -175,12 +191,26 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
         "Access-Control-Allow-Headers": "Range, Content-Type",
         "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges",
     }
-
-    if range_header:
+    if status == 206:
         resp_headers["Content-Range"] = f"bytes {from_bytes}-{until_bytes}/{file_size}"
 
-    return web.Response(
-        status=206 if range_header else 200,
-        body=body,
-        headers=resp_headers,
-    )
+    response = web.StreamResponse(status=status, headers=resp_headers)
+    await response.prepare(request)
+
+    if request.method == "HEAD":
+        await response.write_eof()
+        return response
+
+    try:
+        async for chunk in body:
+            if chunk:
+                await response.write(chunk)
+        await response.write_eof()
+    except (ConnectionResetError, BrokenPipeError, asyncio.CancelledError):
+        raise
+    except Exception:
+        logging.exception("Video stream failed for message ID %s", id)
+        response.force_close()
+        raise
+
+    return response
