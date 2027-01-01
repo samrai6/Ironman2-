@@ -173,11 +173,15 @@ async def next_page(bot, query):
         btn.insert(0,
                    [
                        InlineKeyboardButton(
-                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                       ])
+        btn.insert(0, [
+                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                    ]
                    )
         btn.insert(0,
@@ -195,11 +199,15 @@ async def next_page(bot, query):
         btn.insert(0,
                    [
                        InlineKeyboardButton(
-                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                       ])
+        btn.insert(0, [
+                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                    ]
                    )
         btn.insert(0, [
@@ -370,28 +378,27 @@ async def advantage_spoll_choker(bot, query):
 # Qualities
 @Client.on_callback_query(filters.regex(r"^qualities#"))
 async def qualities_cb_handler(client: Client, query: CallbackQuery):
+    _, req, key = query.data.split("#")
     try:
-        if int(query.from_user.id) not in [query.message.reply_to_message.from_user.id, 0]:
-            return await query.answer(
-                f"⚠️ ʜᴇʟʟᴏ {query.from_user.first_name},\n"
-                f"ᴛʜɪꜱ ɪꜱ ɴᴏᴛ ʏᴏᴜʀ ᴍᴏᴠɪᴇ ʀᴇǫᴜᴇꜱᴛ,\nʀᴇǫᴜᴇꜱᴛ ʏᴏᴜʀ'ꜱ...",
-                show_alert=True)
-    except:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
         pass
 
-    _, key = query.data.split("#")
     search = FRESH.get(key)
+    if not search:
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
     search = search.replace(' ', '_')
 
     btn = []
     for i in range(0, len(QUALITIES), 2):
         q1 = QUALITIES[i]
         row = [InlineKeyboardButton(
-            text=q1, callback_data=f"fq#{q1.lower()}#{key}")]
+            text=q1, callback_data=f"fq#{q1.lower()}#{req}#{key}")]
         if i + 1 < len(QUALITIES):
             q2 = QUALITIES[i + 1]
             row.append(InlineKeyboardButton(
-                text=q2, callback_data=f"fq#{q2.lower()}#{key}"))
+                text=q2, callback_data=f"fq#{q2.lower()}#{req}#{key}"))
         btn.append(row)
 
     btn.insert(0, [
@@ -399,30 +406,32 @@ async def qualities_cb_handler(client: Client, query: CallbackQuery):
     ])
     btn.append([
         InlineKeyboardButton(text="↭ ʙᴀᴄᴋ ᴛᴏ ꜰɪʟᴇs ↭",
-                             callback_data=f"fq#homepage#{key}")
+                             callback_data=f"fq#homepage#{req}#{key}")
     ])
 
     await query.edit_message_reply_markup(InlineKeyboardMarkup(btn))
+    await query.answer()
 
 
 @Client.on_callback_query(filters.regex(r"^fq#"))
 async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
-    _, qual, key = query.data.split("#")
+    _, qual, req, key = query.data.split("#")
     curr_time = datetime.now(pytz.timezone('Asia/Kolkata')).time()
     search = FRESH.get(key)
+    if not search:
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
     search = search.replace("_", " ")
     baal = qual in search
     if baal:
         search = search.replace(qual, "")
     else:
         search = search
-    req = query.from_user.id
     chat_id = query.message.chat.id
     message = query.message
     try:
-        if int(query.from_user.id) not in [query.message.reply_to_message.from_user.id, 0]:
-            return await query.answer(f"⚠️ ʜᴇʟʟᴏ {query.from_user.first_name},\nᴛʜɪꜱ ɪꜱ ɴᴏᴛ ʏᴏᴜʀ ᴍᴏᴠɪᴇ ʀᴇǫᴜᴇꜱᴛ,\nʀᴇǫᴜᴇꜱᴛ ʏᴏᴜʀ'ꜱ...", show_alert=True)
-    except:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
         pass
     if qual != "homepage":
         search = f"{search} {qual}"
@@ -444,11 +453,15 @@ async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
         btn.insert(0,
                    [
                        InlineKeyboardButton(
-                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                           'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                       ])
+        btn.insert(0, [
+                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                    ]
                    )
         btn.insert(0,
@@ -463,11 +476,15 @@ async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
         btn.insert(0,
                    [
                        InlineKeyboardButton(
-                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                           'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                       ])
+        btn.insert(0, [
+                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                    ]
                    )
         btn.insert(0,
@@ -484,20 +501,20 @@ async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
                 btn.append(
 
                     [InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                        text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{offset}")]
+                        text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")]
                 )
             else:
                 btn.append(
 
                     [InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                        text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{offset}")]
+                        text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")]
                 )
         except KeyError:
             await save_group_settings(query.message.chat.id, 'max_btn', True)
             btn.append(
 
                 [InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                    text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{offset}")]
+                    text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")]
             )
     else:
         btn.append(
@@ -514,7 +531,7 @@ async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
         dreamx_title = clean_search_text(search)
         cap = await get_cap(settings, remaining_seconds, files, query, total_results, dreamx_title, offset=1)
         try:
-            await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), disable_web_page_preview=True, parse_mode=enums.ParseMode.HTML)
+            await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), link_preview_options=LinkPreviewOptions(is_disabled=True), parse_mode=enums.ParseMode.HTML)
         except (MessageNotModified, MessageIdInvalid):
             pass
     else:
@@ -529,17 +546,16 @@ async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
 
 @Client.on_callback_query(filters.regex(r"^languages#"))
 async def languages_cb_handler(client: Client, query: CallbackQuery):
+    _, req, key = query.data.split("#")
     try:
-        if int(query.from_user.id) not in [query.message.reply_to_message.from_user.id, 0]:
-            return await query.answer(
-                f"⚠️ ʜᴇʟʟᴏ {query.from_user.first_name},\n"
-                f"ᴛʜɪꜱ ɪꜱ ɴᴏᴛ ʏᴏᴜʀ ᴍᴏᴠɪᴇ ʀᴇǫᴜᴇꜱᴛ,\nʀᴇǫᴜᴇꜱᴛ ʏᴏᴜʀ'ꜱ...",
-                show_alert=True)
-    except:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
         pass
 
-    _, key = query.data.split("#")
     search = FRESH.get(key)
+    if not search:
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
     search = search.replace(' ', '_')
 
     items = list(LANGUAGES.items())
@@ -548,39 +564,41 @@ async def languages_cb_handler(client: Client, query: CallbackQuery):
     for i in range(0, len(items), 2):
         name1, code1 = items[i]
         row = [InlineKeyboardButton(
-            text=name1, callback_data=f"fl#{code1}#{key}")]
+            text=name1, callback_data=f"fl#{code1}#{req}#{key}")]
         if i + 1 < len(items):
             name2, code2 = items[i + 1]
             row.append(InlineKeyboardButton(
-                text=name2, callback_data=f"fl#{code2}#{key}"))
+                text=name2, callback_data=f"fl#{code2}#{req}#{key}"))
         btn.append(row)
 
     btn.insert(0, [InlineKeyboardButton(
         text="⇊ ꜱᴇʟᴇᴄᴛ ʟᴀɴɢᴜᴀɢᴇ ⇊", callback_data="ident")])
     btn.append([InlineKeyboardButton(text="↭ ʙᴀᴄᴋ ᴛᴏ ꜰɪʟᴇs ↭",
-               callback_data=f"fl#homepage#{key}")])
+               callback_data=f"fl#homepage#{req}#{key}")])
 
     await query.edit_message_reply_markup(InlineKeyboardMarkup(btn))
+    await query.answer()
 
 
 @Client.on_callback_query(filters.regex(r"^fl#"))
 async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
-    _, lang, key = query.data.split("#")
+    _, lang, req, key = query.data.split("#")
     curr_time = datetime.now(pytz.timezone('Asia/Kolkata')).time()
     search = FRESH.get(key)
+    if not search:
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
     search = search.replace("_", " ")
     baal = lang in search
     if baal:
         search = search.replace(lang, "")
     else:
         search = search
-    req = query.from_user.id
     chat_id = query.message.chat.id
     message = query.message
     try:
-        if int(query.from_user.id) not in [query.message.reply_to_message.from_user.id, 0]:
-            return await query.answer(f"⚠️ ʜᴇʟʟᴏ {query.from_user.first_name},\nᴛʜɪꜱ ɪꜱ ɴᴏᴛ ʏᴏᴜʀ ᴍᴏᴠɪᴇ ʀᴇǫᴜᴇꜱᴛ,\nʀᴇǫᴜᴇꜱᴛ ʏᴏᴜʀ'ꜱ...", show_alert=True)
-    except:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
         pass
     if lang != "homepage":
         search = f"{search} {lang}"
@@ -602,11 +620,15 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
         btn.insert(0,
                    [
                        InlineKeyboardButton(
-                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                           'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                       ])
+        btn.insert(0, [
+                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                    ]
                    )
         btn.insert(0,
@@ -622,11 +644,15 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
         btn.insert(0,
                    [
                        InlineKeyboardButton(
-                           f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                           'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                        InlineKeyboardButton(
-                           "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                       ])
+        btn.insert(0, [
+                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                    ])
         btn.insert(0,
                    [
@@ -641,20 +667,20 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
                 btn.append(
                     [
                         InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                            text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{offset}")
+                            text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")
                     ])
             else:
                 btn.append(
                     [
                         InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                            text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{offset}")
+                            text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")
                     ])
         except KeyError:
             await save_group_settings(query.message.chat.id, 'max_btn', True)
             btn.append(
                 [
                     InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                        text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{offset}")
+                        text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")
                 ])
     else:
         btn.append([InlineKeyboardButton(
@@ -668,7 +694,7 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
         dreamx_title = clean_search_text(search)
         cap = await get_cap(settings, remaining_seconds, files, query, total_results, dreamx_title, offset=1)
         try:
-            await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), disable_web_page_preview=True, parse_mode=enums.ParseMode.HTML)
+            await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), link_preview_options=LinkPreviewOptions(is_disabled=True), parse_mode=enums.ParseMode.HTML)
         except (MessageNotModified, MessageIdInvalid):
             pass
     else:
@@ -681,39 +707,42 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
 
 @Client.on_callback_query(filters.regex(r"^seasons#"))
 async def seasons_cb_handler(client: Client, query: CallbackQuery):
+    _, req, key = query.data.split("#")
     try:
-        if int(query.from_user.id) not in [query.message.reply_to_message.from_user.id, 0]:
-            return await query.answer(
-                f"⚠️ ʜᴇʟʟᴏ {query.from_user.first_name},\nᴛʜɪꜱ ɪꜱ ɴᴏᴛ ʏᴏᴜʀ ᴍᴏᴠɪᴇ ʀᴇǫᴜᴇꜱᴛ,\nʀᴇǫᴜᴇꜱᴛ ʏᴏᴜʀ'ꜱ…",
-                show_alert=True)
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
     except Exception:
         pass
-    _, key = query.data.split("#")
-    search = FRESH.get(key).replace(" ", "_")
-    req = query.from_user.id
+    if not FRESH.get(key):
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
     offset = 0
     btn: list[list[InlineKeyboardButton]] = []
     for i in range(0, len(SEASONS) - 1, 2):
         btn.append([
             InlineKeyboardButton(
-                f"Sᴇᴀꜱᴏɴ {SEASONS[i][1:]}", callback_data=f"fs#{SEASONS[i].lower()}#{key}"),
+                f"Sᴇᴀꜱᴏɴ {SEASONS[i][1:]}", callback_data=f"fs#{SEASONS[i].lower()}#{req}#{key}"),
             InlineKeyboardButton(
-                f"Sᴇᴀꜱᴏɴ {SEASONS[i+1][1:]}", callback_data=f"fs#{SEASONS[i+1].lower()}#{key}")
+                f"Sᴇᴀꜱᴏɴ {SEASONS[i+1][1:]}", callback_data=f"fs#{SEASONS[i+1].lower()}#{req}#{key}")
         ])
 
     btn.insert(
         0,
-        [InlineKeyboardButton("⇊ ꜱᴇʟᴇᴄᴛ ꜱᴇᴀꜱᴏɴ ⇊", callback_data="ident")])
+        [InlineKeyboardButton("⇊ ꜱᴇʟᴇᴄᴛ ꜱᴇᴀꜱᴏɴ ⇊", callback_data="ident")],
+    )
     btn.append([InlineKeyboardButton(text="↭ ʙᴀᴄᴋ ᴛᴏ ꜰɪʟᴇs ​↭",
-               callback_data=f"next_{req}_{key}_{offset}")])
+               callback_data=f"next_{req}_{key}_0")])
     await query.edit_message_reply_markup(InlineKeyboardMarkup(btn))
     await query.answer()
 
 
 @Client.on_callback_query(filters.regex(r"^fs#"))
 async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
-    _, season_tag, key = query.data.split("#")
-    search = FRESH.get(key).replace("_", " ")
+    start_t = datetime.now(pytz.timezone('Asia/Kolkata'))
+    _, season_tag, req, key = query.data.split("#")
+    search = FRESH.get(key)
+    if not search:
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    search = search.replace("_", " ")
     season_tag = season_tag.lower()
     if season_tag == "homepage":
         search_final = search
@@ -725,13 +754,12 @@ async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
 
     BUTTONS[key] = search_final
     try:
-        if int(query.from_user.id) not in [query.message.reply_to_message.from_user.id, 0]:
-            return await query.answer("⚠️ Not your request", show_alert=True)
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
     except Exception:
         pass
 
     chat_id = query.message.chat.id
-    req = query.from_user.id
     files, n_offset, total_results = await get_search_results(chat_id, query_input, offset=0, filter=True)
     if not files:
         BUTTONS[key] = None
@@ -747,7 +775,8 @@ async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
                     InlineKeyboardButton(
                         f"🔗 {get_size(f.file_size)} ≽ " +
                         clean_filename(f.file_name),
-                        callback_data=f"file#{f.file_id}")
+                        callback_data=f"file#{f.file_id}",
+                    )
                 ]
                 for f in files
             ]
@@ -755,17 +784,26 @@ async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
     btn.insert(
         0,
         [
-            InlineKeyboardButton("Qᴜᴀʟɪᴛʏ", callback_data=f"qualities#{key}"),
-            InlineKeyboardButton("Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
-            InlineKeyboardButton("Sᴇᴀꜱᴏɴ", callback_data=f"seasons#{key}"),
-        ])
+            InlineKeyboardButton("Qᴜᴀʟɪᴛʏ", callback_data=f"qualities#{req}#{key}"),
+            InlineKeyboardButton("Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
+            InlineKeyboardButton("Sᴇʀɪᴇs", callback_data=f"series#{req}#{key}"),
+        ],
+    )
+    btn.insert(
+        0,
+        [
+            InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+            InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}"),
+        ],
+    )
     btn.insert(
         0,
         [
             InlineKeyboardButton(
                 "ʀᴇᴍᴏᴠᴇ ᴀᴅs", url=f"https://t.me/{temp.U_NAME}?start=premium", style=enums.ButtonStyle.PRIMARY),
             InlineKeyboardButton("Sᴇɴᴅ Aʟʟ", callback_data=f"sendfiles#{key}", style=enums.ButtonStyle.SUCCESS),
-        ])
+        ],
+    )
     if n_offset != "":
         try:
             if settings['max_btn']:
@@ -792,11 +830,7 @@ async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
                 "↭  ɴᴏ ᴍᴏʀᴇ ᴘᴀɢᴇꜱ ᴀᴠᴀɪʟᴀʙʟᴇ ↭", callback_data="pages")]
         )
     if not settings.get("button"):
-        curr_time = datetime.now(pytz.timezone("Asia/Kolkata")).time()
-        time_difference = timedelta(
-            hours=curr_time.hour,
-            minutes=curr_time.minute,
-            seconds=curr_time.second + curr_time.microsecond / 1_000_000)
+        time_difference = datetime.now(pytz.timezone('Asia/Kolkata')) - start_t
         remaining_seconds = f"{time_difference.total_seconds():.2f}"
         dreamx_title = clean_search_text(search_final)
         cap = await get_cap(settings, remaining_seconds, files, query, total_results, dreamx_title, offset=1)
@@ -804,7 +838,156 @@ async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
             await query.message.edit_text(
                 text=cap,
                 reply_markup=InlineKeyboardMarkup(btn),
-                disable_web_page_preview=True)
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+            )
+        except (MessageNotModified, MessageIdInvalid):
+            pass
+    else:
+        try:
+            await query.edit_message_reply_markup(InlineKeyboardMarkup(btn))
+        except (MessageNotModified, MessageIdInvalid):
+            pass
+    await query.answer()
+
+
+
+
+# Year filter: shortlist the current search results by exact year token.
+@Client.on_callback_query(filters.regex(r"^years#"))
+async def years_cb_handler(client: Client, query: CallbackQuery):
+    _, req, key = query.data.split("#")
+    try:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
+        pass
+    if not FRESH.get(key):
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    years = [2027, 2026, 2025, 2024, 2023, 2022]
+    btn = []
+    for i in range(0, len(years), 3):
+        btn.append([
+            InlineKeyboardButton(str(year), callback_data=f"fy#{year}#{req}#{key}")
+            for year in years[i:i + 3]
+        ])
+    btn.append([InlineKeyboardButton("↭ ʙᴀᴄᴋ ᴛᴏ ꜰɪʟᴇs ↭", callback_data=f"next_{req}_{key}_0")])
+    await query.edit_message_reply_markup(InlineKeyboardMarkup(btn))
+    await query.answer()
+
+
+@Client.on_callback_query(filters.regex(r"^fy#"))
+async def filter_year_cb_handler(client: Client, query: CallbackQuery):
+    _, year, req, key = query.data.split("#")
+    try:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
+        pass
+    search = FRESH.get(key)
+    if not search:
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    query_input = [f"{search} {year}"]
+    await _show_metadata_filter_results(client, query, req, key, query_input, f"YEAR {year}")
+
+
+# Episode filter: match episode numbers 1-6 in common filename/caption forms.
+@Client.on_callback_query(filters.regex(r"^series#"))
+async def series_cb_handler(client: Client, query: CallbackQuery):
+    _, req, key = query.data.split("#")
+    try:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
+        pass
+    if not FRESH.get(key):
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    btn = []
+    for start in (1, 4):
+        btn.append([
+            InlineKeyboardButton(f"Sᴇᴀsᴏɴ {number:02d}", callback_data=f"fs#s{number:02d}#{req}#{key}")
+            for number in range(start, start + 3)
+        ])
+    btn.append([InlineKeyboardButton("↭ ʙᴀᴄᴋ ᴛᴏ ꜰɪʟᴇs ↭", callback_data=f"next_{req}_{key}_0")])
+    await query.edit_message_reply_markup(InlineKeyboardMarkup(btn))
+    await query.answer()
+
+
+@Client.on_callback_query(filters.regex(r"^episodes#"))
+async def episodes_cb_handler(client: Client, query: CallbackQuery):
+    _, req, key = query.data.split("#")
+    try:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
+        pass
+    if not FRESH.get(key):
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    episodes = list(range(1, 7))
+    btn = []
+    for i in range(0, len(episodes), 3):
+        btn.append([
+            InlineKeyboardButton(f"Eᴘɪsᴏᴅᴇ {ep:02d}", callback_data=f"fe#{ep:02d}#{req}#{key}")
+            for ep in episodes[i:i + 3]
+        ])
+    btn.append([InlineKeyboardButton("↭ ʙᴀᴄᴋ ᴛᴏ ꜰɪʟᴇs ↭", callback_data=f"next_{req}_{key}_0")])
+    await query.edit_message_reply_markup(InlineKeyboardMarkup(btn))
+    await query.answer()
+
+
+@Client.on_callback_query(filters.regex(r"^fe#"))
+async def filter_episode_cb_handler(client: Client, query: CallbackQuery):
+    _, episode, req, key = query.data.split("#")
+    try:
+        if int(req) not in [query.from_user.id, 0]:
+            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    except Exception:
+        pass
+    search = FRESH.get(key)
+    if not search:
+        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
+    ep = int(episode)
+    padded = f"{ep:02d}"
+    query_input = [
+        f"{search} E{padded}", f"{search} EP{padded}",
+        f"{search} Episode {padded}", f"{search} Episode {ep}",
+        f"{search} E{ep}", f"{search} EP{ep}"
+    ]
+    await _show_metadata_filter_results(client, query, req, key, query_input, f"EPISODE {padded}")
+
+
+async def _show_metadata_filter_results(client, query, req, key, query_input, filter_title):
+    started = datetime.now(pytz.timezone('Asia/Kolkata'))
+    files, n_offset, total_results = await get_search_results(query.message.chat.id, query_input, offset=0, filter=True)
+    if not files:
+        return await query.answer("🚫 ɴᴏ ꜰɪʟᴇꜱ ᴡᴇʀᴇ ꜰᴏᴜɴᴅ 🚫", show_alert=True)
+    BUTTONS[key] = query_input
+    temp.GETALL[key] = files
+    settings = await get_settings(query.message.chat.id)
+    btn = []
+    if settings.get("button"):
+        btn.extend([[InlineKeyboardButton(f"🔗 {get_size(f.file_size)} ≽ " + clean_filename(f.file_name), callback_data=f"file#{f.file_id}")] for f in files])
+    btn.insert(0, [
+        InlineKeyboardButton("Qᴜᴀʟɪᴛʏ", callback_data=f"qualities#{req}#{key}"),
+        InlineKeyboardButton("Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
+        InlineKeyboardButton("Sᴇʀɪᴇs", callback_data=f"series#{req}#{key}"),
+    ])
+    btn.insert(0, [
+        InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+        InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}"),
+    ])
+    btn.insert(0, [
+        InlineKeyboardButton("ʀᴇᴍᴏᴠᴇ ᴀᴅs", url=f"https://t.me/{temp.U_NAME}?start=premium", style=enums.ButtonStyle.PRIMARY),
+        InlineKeyboardButton("Sᴇɴᴅ Aʟʟ", callback_data=f"sendfiles#{key}", style=enums.ButtonStyle.SUCCESS),
+    ])
+    if n_offset != "":
+        btn.append([InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(f"1/{max(1, math.ceil(int(total_results)/10))}", callback_data="pages"), InlineKeyboardButton("ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")])
+    else:
+        btn.append([InlineKeyboardButton("↭ ɴᴏ ᴍᴏʀᴇ ᴘᴀɢᴇꜱ ᴀᴠᴀɪʟᴀʙʟᴇ ↭", callback_data="pages")])
+    if not settings.get("button"):
+        elapsed = datetime.now(pytz.timezone('Asia/Kolkata')) - started
+        cap = await get_cap(settings, f"{elapsed.total_seconds():.2f}", files, query, total_results, filter_title, offset=1)
+        try:
+            await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), link_preview_options=LinkPreviewOptions(is_disabled=True))
         except (MessageNotModified, MessageIdInvalid):
             pass
     else:
@@ -1578,11 +1761,15 @@ async def auto_filter(client, msg, spoll=False):
             btn.insert(0,
                        [
                            InlineKeyboardButton(
-                               f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                               f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                            InlineKeyboardButton(
-                               "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                               "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                            InlineKeyboardButton(
-                               "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                               "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                           ])
+            btn.insert(0, [
+                               InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                           InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                        ]
                        )
             btn.insert(0,
@@ -1598,11 +1785,15 @@ async def auto_filter(client, msg, spoll=False):
             btn.insert(0,
                        [
                            InlineKeyboardButton(
-                               f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{key}"),
+                               f'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
                            InlineKeyboardButton(
-                               "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{key}"),
+                               "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
                            InlineKeyboardButton(
-                               "Sᴇᴀsᴏɴ",  callback_data=f"seasons#{key}")
+                               "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
+                           ])
+            btn.insert(0, [
+                               InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
+                           InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
                        ]
                        )
             btn.insert(0,
