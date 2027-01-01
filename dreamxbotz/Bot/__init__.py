@@ -29,7 +29,7 @@ class dreamcinezoneXBot(Client):
             bot_token=BOT_TOKEN,
             workers=60,
             # Register @Client.on_message handlers through Kurigram Smart Plugins.
-            plugins=dict(root="plugins", exclude=["monkey_patch"]),
+            plugins=dict(root="plugins"),
             sleep_threshold=5,
         )
 
