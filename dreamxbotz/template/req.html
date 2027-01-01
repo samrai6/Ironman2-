@@ -189,6 +189,21 @@
             margin-bottom: 1.5rem;
         }
 
+        .file-heading {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            margin-bottom: 1rem;
+        }
+
+        .file-brand {
+            color: var(--accent-purple-light);
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
         .file-title {
             font-size: 1.5rem;
             font-weight: 700;
@@ -954,7 +969,10 @@
 
 
             <div class="info-card">
-                <h1 class="file-title">{{file_name}}</h1>
+                <div class="file-heading">
+                    <div class="file-brand">DVITTALKANNADAMOVIE 🍿</div>
+                    <h1 class="file-title">{{file_name}}</h1>
+                </div>
 
                 <div class="file-meta">
                     <span class="meta-tag">
