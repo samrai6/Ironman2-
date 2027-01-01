@@ -218,14 +218,15 @@ else:
 BIND_ADRESS = str(getenv('WEB_SERVER_BIND_ADDRESS', '0.0.0.0'))
 FQDN = str(getenv('FQDN', BIND_ADRESS)) if not ON_HEROKU or getenv('FQDN') else APP_NAME+'.herokuapp.com'
 
-# Public HTTPS base URL used when generating Telegram Watch/Download links.
-# Set PUBLIC_URL to the deployed Mistral Apps URL after the first deployment.
-# FQDN remains as a backward-compatible fallback for existing deployments.
-PUBLIC_URL = str(getenv('PUBLIC_URL', '')).strip()
-if PUBLIC_URL:
-    URL = PUBLIC_URL.rstrip('/') + '/'
-else:
-    URL = "https://{}/".format(FQDN)
+# Public HTTPS base URL used for pings and generated links.
+# Render exposes RENDER_EXTERNAL_URL; use the known service URL as a safe
+# fallback so the container bind address (0.0.0.0) is never used as a host.
+PUBLIC_URL = str(
+    getenv('PUBLIC_URL')
+    or getenv('RENDER_EXTERNAL_URL')
+    or 'https://ironman2.onrender.com'
+).strip()
+URL = PUBLIC_URL.rstrip('/') + '/'
 
 # Dedicated host for Watch Online links; Fast Download continues using URL.
 WATCH_URL = str(getenv('WATCH_URL', 'https://ironman2.onrender.com')).strip().rstrip('/') + '/'
