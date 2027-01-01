@@ -144,12 +144,33 @@
 
 
         .player-wrapper {
+            position: relative;
+            isolation: isolate;
             margin-bottom: 1.5rem;
             border-radius: 20px;
             overflow: hidden;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-subtle);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            background:
+                linear-gradient(145deg, rgba(196, 181, 253, 0.12), transparent 22%),
+                linear-gradient(180deg, rgba(139, 92, 246, 0.08), var(--bg-secondary) 38%);
+            border: 1px solid rgba(196, 181, 253, 0.38);
+            box-shadow:
+                0 0 0 1px rgba(139, 92, 246, 0.10),
+                0 0 22px rgba(139, 92, 246, 0.16),
+                0 18px 48px rgba(0, 0, 0, 0.46),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                inset 0 0 24px rgba(139, 92, 246, 0.07);
+        }
+
+        .player-wrapper::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 8%;
+            right: 8%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(233, 213, 255, 0.9), transparent);
+            pointer-events: none;
+            z-index: 3;
         }
 
         .video-container {
