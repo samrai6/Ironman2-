@@ -1208,18 +1208,22 @@
         .brand-mark {
             display: inline-flex;
             align-items: center;
-            gap: 0.55rem;
+            gap: 0.6rem;
             color: #e9ddff;
+            -webkit-text-fill-color: #e9ddff;
+            font-size: 22px;
+            line-height: 1;
             font-weight: 800;
             letter-spacing: 0.09em;
+            white-space: nowrap;
         }
-        .brand-mark::before {
-            content: "";
-            width: 9px;
-            height: 9px;
-            border-radius: 3px;
-            background: linear-gradient(135deg, #c4b5fd, #7c3aed);
-            box-shadow: 0 0 14px rgba(139, 92, 246, 0.65);
+        .brand-mark img {
+            display: block;
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            object-fit: contain;
+            border-radius: 7px;
         }
         .footer {
             background: linear-gradient(180deg, rgba(15, 23, 42, 0.12), rgba(76, 29, 149, 0.12));
@@ -1322,6 +1326,8 @@
         @media (max-width: 768px) {
             .header { top: 7px; left: 8px; right: 8px; }
             .header-content { padding: .65rem .85rem; }
+            .brand-mark { gap: .45rem; font-size: 18px; }
+            .brand-mark img { width: 27px; height: 27px; flex-basis: 27px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .info-card, .btn, .mobile-menu { transition: none; }
@@ -1334,7 +1340,7 @@
 
     <header class="header">
         <div class="header-content">
-            <a href="https://t.me/SKR_updates" class="logo"><span class="brand-mark">SKR UPDATES</span></a>
+            <a href="https://t.me/SKR_updates" class="logo"><span class="brand-mark"><img src="https://i.ibb.co/d0NbwtZp/1798798542816.png" alt="SKR UPDATES logo" />SKR UPDATES</span></a>
 
             <nav class="nav">
                 <a href="#video-section">Stream</a>
