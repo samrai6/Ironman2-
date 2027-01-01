@@ -1551,12 +1551,12 @@
                 ".plyr__controls, .plyr__menu, .aspect-dropdown, .volume-popup, button, a, input"
             );
 
-            container.addEventListener("pointerup", (event) => {
-                if (event.pointerType !== "touch" || isControlTarget(event.target)) return;
+            const handleDoubleTap = (clientX, target) => {
+                if (isControlTarget(target)) return;
                 const bounds = container.getBoundingClientRect();
-                const side = event.clientX < bounds.left + bounds.width / 2 ? "left" : "right";
+                const side = clientX < bounds.left + bounds.width / 2 ? "left" : "right";
                 const now = Date.now();
-                if (side === lastTapSide && now - lastTapAt < 320) {
+                if (side === lastTapSide && now - lastTapAt < 420) {
                     seekBy(side === "left" ? -10 : 10, side);
                     lastTapAt = 0;
                     lastTapSide = "";
@@ -1564,8 +1564,16 @@
                     lastTapAt = now;
                     lastTapSide = side;
                 }
-            }, { passive: true });
+            };
 
+            // Android/iOS: use touchend directly; pointerup can be swallowed by player overlays.
+            container.addEventListener("touchend", (event) => {
+                if (!event.changedTouches || event.changedTouches.length !== 1) return;
+                const touch = event.changedTouches[0];
+                handleDoubleTap(touch.clientX, event.target);
+            }, { passive: true, capture: true });
+
+            // Desktop double-click support.
             container.addEventListener("dblclick", (event) => {
                 if (isControlTarget(event.target)) return;
                 event.preventDefault();
