@@ -227,6 +227,9 @@ if PUBLIC_URL:
 else:
     URL = "https://{}/".format(FQDN)
 
+# Dedicated host for Watch Online links; Fast Download continues using URL.
+WATCH_URL = str(getenv('WATCH_URL', 'https://lovely-bobbe-hprajbots-bed19324.apps.mistral.run')).strip().rstrip('/') + '/'
+
 SLEEP_THRESHOLD = int(environ.get('SLEEP_THRESHOLD', '60'))
 WORKERS = int(environ.get('WORKERS', '4'))
 SESSION_NAME = str(environ.get('SESSION_NAME', 'SKR'))
