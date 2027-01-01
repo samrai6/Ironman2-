@@ -1,13 +1,10 @@
 import plugins.monkey_patch
-import sys
 from pyrogram import Client, idle, __version__
 from pyrogram.raw.all import layer
 import time
 from pyrogram.errors import FloodWait
 import asyncio
 from datetime import date, datetime
-from pathlib import Path
-import importlib.util
 import pytz
 from aiohttp import web
 from database.ia_filterdb import Media, Media2
@@ -34,53 +31,6 @@ logging.getLogger("aiohttp.web").setLevel(logging.ERROR)
 logging.getLogger("pymongo").setLevel(logging.WARNING)
 
 botStartTime = time.time()
-
-def dreamxbotz_plugins_handler(app, plugins_dir: str | Path = "plugins", package_name: str = "plugins") -> list[str]:
-    plugins_dir = Path(plugins_dir)
-    loaded_plugins: list[str] = []
-
-    if not plugins_dir.exists():
-        logging.warning("Plugins Directory '%s' Does Not Exist.", plugins_dir)
-        return loaded_plugins
-
-    for file in sorted(plugins_dir.rglob("*.py")):
-        if file.name == "__init__.py":
-            continue
-
-        rel_path = file.relative_to(plugins_dir).with_suffix("")
-        import_path = package_name + ".".join([""] + list(rel_path.parts))
-
-        try:
-            spec = importlib.util.spec_from_file_location(import_path, file)
-            if spec is None or spec.loader is None:
-                logging.warning("Skipping %s (No Spec/Loader).", file)
-                continue
-
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            sys.modules[import_path] = module
-            loaded_plugins.append(import_path)
-
-            short_name = import_path.removeprefix(f"{package_name}.")
-            logging.info("🔌 Loaded plugin: %s", short_name)
-
-        except Exception:
-            logging.exception("Failed To Import Plugin: %s", import_path)
-
-    disp = getattr(app, "dispatcher", None)
-    if disp is None:
-        logging.warning("App Has No Dispatcher; Skipping Handler Regroup.")
-        return loaded_plugins
-
-    if 0 in disp.groups:
-        all_handlers = list(disp.groups[0])
-        for i, handler in enumerate(all_handlers):
-            disp.remove_handler(handler, group=0)
-            disp.add_handler(handler, group=i)
-    else:
-        logging.info("No Handlers In Group 0; Nothing To Regroup.")
-
-    return loaded_plugins
 
 async def dreamxbotz_start():
     print('\n\nInitalizing DreamxBotz')
@@ -116,12 +66,7 @@ async def dreamxbotz_start():
     logging.info("STARTUP STAGE: initializing Telegram clients")
     await initialize_clients()
     logging.info("STARTUP STAGE: Telegram clients initialized")
-    logging.info("STARTUP STAGE: loading plugins")
-    loaded_plugins = dreamxbotz_plugins_handler(dreamxbotz)
-    if loaded_plugins:
-        logging.info("✅ Plugins Loaded: %d", len(loaded_plugins))
-    else:
-        logging.info("⚠️ No Plugins Loaded.")
+    logging.info("STARTUP STAGE: Smart Plugins registered by Kurigram during client startup")
     if ON_HEROKU:
         asyncio.create_task(ping_server()) 
     logging.info("STARTUP STAGE: loading banned users/chats from database")
