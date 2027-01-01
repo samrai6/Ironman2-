@@ -163,7 +163,7 @@ class ByteStreamer:
 
     async def yield_file(
         self,
-        message,
+        file_id: FileId,
         index: int,
         offset: int,
         first_part_cut: int,
@@ -183,7 +183,7 @@ class ByteStreamer:
         try:
             current_part = 1
             async for chunk in client.stream_media(
-                message,
+                file_id.file_id,
                 limit=part_count,
                 offset=chunk_offset,
             ):
