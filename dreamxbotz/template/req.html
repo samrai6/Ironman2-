@@ -245,6 +245,82 @@
             height: 100%;
         }
 
+        /* Premium buffering indicator */
+        .video-container.is-buffering::before {
+            content: "";
+            position: absolute;
+            z-index: 30;
+            left: 50%;
+            top: 50%;
+            width: 54px;
+            height: 54px;
+            margin: -27px 0 0 -27px;
+            border-radius: 50%;
+            border: 3px solid rgba(196, 181, 253, .22);
+            border-top-color: #c4b5fd;
+            border-right-color: #8b5cf6;
+            box-shadow: 0 0 24px rgba(139, 92, 246, .42), inset 0 0 14px rgba(139, 92, 246, .12);
+            animation: skr-buffer-spin .85s linear infinite;
+            pointer-events: none;
+        }
+
+        .video-container.is-buffering::after {
+            content: "BUFFERING";
+            position: absolute;
+            z-index: 30;
+            left: 50%;
+            top: calc(50% + 39px);
+            transform: translateX(-50%);
+            color: #e9ddff;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2.2px;
+            text-shadow: 0 0 12px rgba(139, 92, 246, .85);
+            pointer-events: none;
+        }
+
+        @keyframes skr-buffer-spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .skr-seek-feedback {
+            position: absolute;
+            z-index: 32;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(.88);
+            min-width: 92px;
+            padding: 13px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            border: 1px solid rgba(196, 181, 253, .48);
+            border-radius: 16px;
+            background: rgba(35, 19, 67, .82);
+            box-shadow: 0 8px 32px rgba(124, 58, 237, .35);
+            backdrop-filter: blur(12px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .skr-seek-feedback.left { left: 25%; }
+        .skr-seek-feedback.right { left: 75%; }
+        .skr-seek-feedback.show { animation: skr-seek-pop .65s ease both; }
+
+        @keyframes skr-seek-pop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(.78); }
+            18%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(.92); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .video-container.is-buffering::before,
+            .skr-seek-feedback.show { animation: none; }
+        }
+
 
         .info-card {
             background: var(--bg-glass);
@@ -1430,9 +1506,73 @@
             });
 
             window.plyrPlayer = player;
+            setupStreamUX(video);
             setTimeout(() => {
                 addCustomControls();
             }, 200);
+        }
+
+        function setupStreamUX(video) {
+            const container = document.querySelector(".video-container");
+            if (!video || !container || container.dataset.skrUxReady === "1") return;
+            container.dataset.skrUxReady = "1";
+
+            const showBuffering = () => {
+                if (!video.paused && !video.ended) container.classList.add("is-buffering");
+            };
+            const hideBuffering = () => container.classList.remove("is-buffering");
+            ["waiting", "stalled"].forEach((eventName) => video.addEventListener(eventName, showBuffering));
+            ["playing", "canplay", "canplaythrough", "seeked", "ended", "error"].forEach((eventName) => video.addEventListener(eventName, hideBuffering));
+            video.addEventListener("pause", hideBuffering);
+
+            const feedback = document.createElement("div");
+            feedback.className = "skr-seek-feedback";
+            feedback.setAttribute("aria-hidden", "true");
+            container.appendChild(feedback);
+
+            let lastTapAt = 0;
+            let lastTapSide = "";
+            let feedbackTimer;
+            const seekBy = (seconds, side) => {
+                if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+                const nextTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
+                video.currentTime = nextTime;
+                feedback.className = "skr-seek-feedback " + side;
+                feedback.innerHTML = seconds < 0
+                    ? '<span aria-hidden="true">↶</span><span>10 seconds</span>'
+                    : '<span aria-hidden="true">↷</span><span>10 seconds</span>';
+                void feedback.offsetWidth;
+                feedback.classList.add("show");
+                clearTimeout(feedbackTimer);
+                feedbackTimer = setTimeout(() => feedback.classList.remove("show"), 680);
+            };
+
+            const isControlTarget = (target) => !!target.closest(
+                ".plyr__controls, .plyr__menu, .aspect-dropdown, .volume-popup, button, a, input"
+            );
+
+            container.addEventListener("pointerup", (event) => {
+                if (event.pointerType !== "touch" || isControlTarget(event.target)) return;
+                const bounds = container.getBoundingClientRect();
+                const side = event.clientX < bounds.left + bounds.width / 2 ? "left" : "right";
+                const now = Date.now();
+                if (side === lastTapSide && now - lastTapAt < 320) {
+                    seekBy(side === "left" ? -10 : 10, side);
+                    lastTapAt = 0;
+                    lastTapSide = "";
+                } else {
+                    lastTapAt = now;
+                    lastTapSide = side;
+                }
+            }, { passive: true });
+
+            container.addEventListener("dblclick", (event) => {
+                if (isControlTarget(event.target)) return;
+                event.preventDefault();
+                const bounds = container.getBoundingClientRect();
+                const side = event.clientX < bounds.left + bounds.width / 2 ? "left" : "right";
+                seekBy(side === "left" ? -10 : 10, side);
+            });
         }
 
         function addCustomControls() {
