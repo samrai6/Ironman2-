@@ -224,12 +224,12 @@ FQDN = str(getenv('FQDN', BIND_ADRESS)) if not ON_HEROKU or getenv('FQDN') else 
 PUBLIC_URL = str(
     getenv('PUBLIC_URL')
     or getenv('RENDER_EXTERNAL_URL')
-    or 'https://ironman2.onrender.com'
+    or 'https://brief-revkah-samtech-3ad818ca.koyeb.app'
 ).strip()
 URL = PUBLIC_URL.rstrip('/') + '/'
 
 # Dedicated host for Watch Online links; Fast Download continues using URL.
-WATCH_URL = str(getenv('WATCH_URL', 'https://ironman2.onrender.com')).strip().rstrip('/') + '/'
+WATCH_URL = str(getenv('WATCH_URL', 'https://brief-revkah-samtech-3ad818ca.koyeb.app')).strip().rstrip('/') + '/'
 
 SLEEP_THRESHOLD = int(environ.get('SLEEP_THRESHOLD', '60'))
 WORKERS = int(environ.get('WORKERS', '4'))
