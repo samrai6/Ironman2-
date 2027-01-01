@@ -2002,8 +2002,21 @@
             if (!target || !title) return;
 
             const raw = title.textContent.trim();
-            const languages = ["Kannada", "Hindi", "English", "Tamil", "Telugu", "Malayalam", "Bengali", "Marathi", "Punjabi", "Japanese", "Korean"];
-            const language = languages.find((name) => new RegExp("\\b" + name + "\\b", "i").test(raw)) || "Not specified";
+            const languagePatterns = [
+                ["Kannada", /\\bKannada\\b/i],
+                ["Hindi", /\\bHindi\\b/i],
+                ["English", /\\bEnglish\\b/i],
+                ["Tamil", /\\bTamil\\b/i],
+                ["Telugu", /\\bTelugu\\b/i],
+                ["Malayalam", /\\bMalayalam\\b|\\bMala\\b/i],
+                ["Bengali", /\\bBengali\\b/i],
+                ["Marathi", /\\bMarathi\\b/i],
+                ["Punjabi", /\\bPunjabi\\b/i],
+                ["Japanese", /\\bJapanese\\b/i],
+                ["Korean", /\\bKorean\\b/i]
+            ];
+            const detectedLanguages = languagePatterns.filter(([, pattern]) => pattern.test(raw));
+            const language = detectedLanguages.length > 1 ? "Dual" : (detectedLanguages[0]?.[0] || "Not specified");
             const parsedSize = (raw.match(/\b\d+(?:\.\d+)?\s?(?:GB|MB)\b/i) || [])[0] || "Loading…";
             const durationText = () => {
                 if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return "Loading video info…";
