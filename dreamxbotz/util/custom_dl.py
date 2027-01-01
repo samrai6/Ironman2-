@@ -199,15 +199,15 @@ class ByteStreamer:
                 current_part += 1
                 if current_part > part_count:
                     break
-        except (TimeoutError, AttributeError):
-            pass
+        except asyncio.CancelledError:
+            raise
         except Exception as e:
             logging.error(
                 "Streaming error in custom_dl.py: %s",
                 e,
                 exc_info=True,
             )
-            pass
+            raise
         finally:
             logging.debug(f"Finished yielding file with {current_part} parts.")
             work_loads[index] -= 1
