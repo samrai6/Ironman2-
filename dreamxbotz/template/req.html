@@ -286,35 +286,55 @@
 
         .skr-seek-feedback {
             position: absolute;
-            z-index: 32;
+            z-index: 60;
             top: 50%;
-            transform: translate(-50%, -50%) scale(.88);
-            min-width: 92px;
-            padding: 13px 15px;
+            width: 112px;
+            height: 112px;
+            padding: 12px;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 3px;
             color: #fff;
-            font-size: 13px;
-            font-weight: 800;
-            border: 1px solid rgba(196, 181, 253, .48);
-            border-radius: 16px;
-            background: rgba(35, 19, 67, .82);
-            box-shadow: 0 8px 32px rgba(124, 58, 237, .35);
-            backdrop-filter: blur(12px);
+            font-size: 18px;
+            line-height: 1.15;
+            font-weight: 900;
+            letter-spacing: .5px;
+            border: 2px solid rgba(221, 204, 255, .85);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(124, 58, 237, .94), rgba(35, 19, 67, .90));
+            box-shadow: 0 0 0 8px rgba(139, 92, 246, .15), 0 0 38px rgba(139, 92, 246, .8), inset 0 0 22px rgba(221, 204, 255, .2);
+            backdrop-filter: blur(8px);
             opacity: 0;
             pointer-events: none;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+        }
+
+        .skr-seek-feedback span:first-child {
+            font-size: 42px;
+            line-height: .95;
+            font-weight: 700;
         }
 
         .skr-seek-feedback.left { left: 25%; }
         .skr-seek-feedback.right { left: 75%; }
-        .skr-seek-feedback.show { animation: skr-seek-pop .65s ease both; }
+        .skr-seek-feedback.show { animation: skr-seek-pop .85s cubic-bezier(.2,.8,.2,1) both; }
 
         @keyframes skr-seek-pop {
-            0% { opacity: 0; transform: translate(-50%, -50%) scale(.78); }
-            18%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-            100% { opacity: 0; transform: translate(-50%, -50%) scale(.92); }
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(.45); }
+            16% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+            30%, 72% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(.82); }
+        }
+
+        @media (max-width: 480px) {
+            .skr-seek-feedback {
+                width: 88px;
+                height: 88px;
+                font-size: 15px;
+            }
+            .skr-seek-feedback span:first-child { font-size: 34px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1554,8 +1574,8 @@
                 }
                 feedback.className = "skr-seek-feedback " + side;
                 feedback.innerHTML = seconds < 0
-                    ? '<span aria-hidden="true">↶</span><span>10 seconds</span>'
-                    : '<span aria-hidden="true">↷</span><span>10 seconds</span>';
+                    ? '<span aria-hidden="true">↶</span><span>-10 SEC</span>'
+                    : '<span aria-hidden="true">↷</span><span>+10 SEC</span>';
                 void feedback.offsetWidth;
                 feedback.classList.add("show");
                 window.clearTimeout(feedbackTimer);
