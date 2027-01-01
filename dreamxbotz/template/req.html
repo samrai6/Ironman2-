@@ -2086,6 +2086,48 @@
             .btn, .card, .player-wrapper { transition: none; }
         }
 
+    
+        /* SKR UPDATES — isolated metallic-gold Download button */
+        .actions .btn.download-gold {
+            color: #241707 !important;
+            background: linear-gradient(155deg,
+                #fff8d6 0%, #f6df9a 12%, #d6ad45 28%,
+                #fff0ad 42%, #c18b24 58%, #f3d477 73%,
+                #9b6817 88%, #e9c66b 100%) !important;
+            border: 1px solid rgba(255, 232, 165, .92) !important;
+            box-shadow:
+                0 3px 0 #68430e,
+                0 7px 0 rgba(38, 24, 5, .82),
+                0 12px 24px rgba(202, 151, 44, .28),
+                0 0 18px rgba(232, 190, 91, .18),
+                inset 0 1px 0 rgba(255, 255, 235, .92),
+                inset 0 -2px 4px rgba(91, 56, 8, .28) !important;
+            text-shadow: 0 1px 0 rgba(255, 248, 218, .48);
+        }
+        .actions .btn.download-gold:hover {
+            color: #1d1305 !important;
+            background: linear-gradient(155deg,
+                #fffbe8 0%, #f8e7b5 14%, #e3bd5d 30%,
+                #fff4c7 45%, #d19b30 62%, #f8df91 78%,
+                #a8751d 90%, #f0d184 100%) !important;
+            box-shadow:
+                0 4px 0 #68430e,
+                0 9px 0 rgba(38, 24, 5, .82),
+                0 16px 28px rgba(202, 151, 44, .36),
+                0 0 24px rgba(232, 190, 91, .26),
+                inset 0 1px 0 rgba(255, 255, 245, .96),
+                inset 0 -2px 4px rgba(91, 56, 8, .22) !important;
+            filter: brightness(1.035);
+            transform: translateY(-2px);
+        }
+        .actions .btn.download-gold:active {
+            transform: translateY(2px) scale(.985);
+            box-shadow:
+                0 1px 0 #68430e,
+                0 3px 8px rgba(38, 24, 5, .52),
+                inset 0 2px 5px rgba(91, 56, 8, .32) !important;
+        }
+
     </style>
 </head>
 
@@ -2146,7 +2188,7 @@
                 </div>
 
                 <div class="actions">
-                    <button class="btn btn-primary" onclick="blazeDownload()">
+                    <button class="btn btn-primary download-gold" onclick="blazeDownload()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                             <polyline points="7 10 12 15 17 10"></polyline>
