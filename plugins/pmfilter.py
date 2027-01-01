@@ -1750,6 +1750,7 @@ async def auto_filter(client, msg, spoll=False):
         FRESH[key] = search
         temp.GETALL[key] = files
         temp.SHORT[message.from_user.id] = message.chat.id
+        req = message.from_user.id if message.from_user else 0
         if settings.get('button'):
             btn = [
                 [
