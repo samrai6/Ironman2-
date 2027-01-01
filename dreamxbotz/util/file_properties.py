@@ -24,6 +24,7 @@ async def get_file_ids(client: Client, chat_id: int, id: int) -> Optional[FileId
     media = get_media_from_message(message)
     file_unique_id = await parse_file_unique_id(message)
     file_id = await parse_file_id(message)
+    setattr(file_id, "stream_file_id", media.file_id)
     setattr(file_id, "file_size", getattr(media, "file_size", 0))
     setattr(file_id, "mime_type", getattr(media, "mime_type", ""))
     setattr(file_id, "file_name", getattr(media, "file_name", ""))
