@@ -95,7 +95,19 @@ async def dreamxbotz_start():
     logging.info("HTTP server listening on 0.0.0.0:%s", PORT)
 
     logging.info("STARTUP STAGE: starting Telegram client")
-    await dreamxbotz.start()
+    try:
+        # Fail with a useful log instead of leaving Render's web process
+        # healthy while the Telegram client silently hangs forever.
+        await asyncio.wait_for(dreamxbotz.start(), timeout=90)
+    except asyncio.TimeoutError:
+        logging.exception(
+            "Telegram client startup timed out after 90 seconds. "
+            "Check Render environment variables and Telegram connectivity."
+        )
+        raise
+    except Exception:
+        logging.exception("Telegram client failed during startup.")
+        raise
     logging.info("STARTUP STAGE: Telegram client started")
     logging.info("STARTUP STAGE: fetching bot identity")
     bot_info = await dreamxbotz.get_me()
