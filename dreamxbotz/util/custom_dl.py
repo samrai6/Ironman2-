@@ -183,7 +183,7 @@ class ByteStreamer:
         try:
             current_part = 1
             async for chunk in client.stream_media(
-                file_id.file_id,
+                file_id.stream_file_id,
                 limit=part_count,
                 offset=chunk_offset,
             ):
