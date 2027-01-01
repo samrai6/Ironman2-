@@ -22,8 +22,9 @@ from utils import get_settings, save_group_settings, is_subscribed, is_req_subsc
 import time
 from collections import defaultdict
 
-logging.basicConfig(level=logging.ERROR)
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 def _format_file_caption(template, file_name, file_size, file_caption, media=None):
@@ -226,8 +227,9 @@ def add_file_metadata(caption, file_name, file_caption):
 async def start(client, message):
     user_id_for_log = getattr(message.from_user, "id", None)
     start_stage = "received"
-    logger.warning("[START] RECEIVED | user_id=%s | chat_id=%s | text=%s", user_id_for_log, message.chat.id, message.text)
+    logger.info("[START] RECEIVED | user_id=%s | chat_id=%s | command=%s", user_id_for_log, message.chat.id, message.command[0] if message.command else "/start")
     sticker = None
+    start_stage = "send_start_sticker"
     try:
         stick_id = "CAACAgUAAxkBAAEQJmJpViid_0yscWKPfh3RMCY8pIkmXwACMAcAAqzbsFexyKU6FPQAAjgE"
         try:
@@ -246,6 +248,7 @@ async def start(client, message):
                     logger.exception("[START] Fallback reaction failed; continuing | user_id=%s", user_id_for_log)
         m = message
         if len(m.command) == 2 and m.command[1].startswith(('notcopy', 'sendall')):
+            start_stage = "verification_callback"
             _, userid, verify_id, file_id = m.command[1].split("_", 3)
             user_id = int(userid)
             grp_id = temp.VERIFICATIONS.get(user_id, 0)
@@ -295,6 +298,7 @@ async def start(client, message):
             await dlt.delete()
             return         
         if message.chat.type in [enums.ChatType.GROUP, enums.ChatType.SUPERGROUP]:
+            start_stage = "group_start"
             buttons = [[
                         InlineKeyboardButton('❤️ ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ ❤️', url=f'http://t.me/{temp.U_NAME}?startgroup=true')
                     ],[
@@ -325,6 +329,7 @@ async def start(client, message):
                 logger.exception("[START] User registered, but LOG_CHANNEL notification failed | user_id=%s | log_channel=%s", user_id_for_log, LOG_CHANNEL)
         logger.info("[START] User checks complete | user_id=%s", user_id_for_log)
         if len(message.command) != 2:
+            start_stage = "normal_welcome"
             buttons = [[
                         InlineKeyboardButton('🔰 ᴀᴅᴅ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ 🔰', url=f'http://t.me/{temp.U_NAME}?startgroup=true')
                     ],[
@@ -404,6 +409,7 @@ async def start(client, message):
             )
             return
         if message.command[1].startswith("reff_"):
+            start_stage = "referral_start"
             try:
                 user_id = int(message.command[1].split("_")[1])
             except ValueError:
@@ -447,6 +453,7 @@ async def start(client, message):
             return
 
         if len(message.command) == 2 and message.command[1] in ["premium"]:
+            start_stage = "premium_start"
             buttons = [[
                         InlineKeyboardButton('📲 ꜱᴇɴᴅ ᴘᴀʏᴍᴇɴᴛ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ', url=OWNER_LNK)
                       ],[
@@ -462,12 +469,14 @@ async def start(client, message):
             return  
 
         if len(message.command) == 2 and message.command[1].startswith('getfile'):
+            start_stage = "getfile_search"
             movies = message.command[1].split("-", 1)[1] 
             movie = movies.replace('-',' ')
             message.text = movie 
             await auto_filter(client, message)
             raise StopPropagation
 
+        start_stage = "file_link_processing"
         data = message.command[1]
         try:
             _, grp_id, file_id = data.split("_", 2)
@@ -477,6 +486,7 @@ async def start(client, message):
             file_id = data
 
         # Fetch file details concurrently with user checks
+        start_stage = "fetch_file_details"
         file_details_task = asyncio.create_task(get_file_details(file_id))
 
         if not await db.has_premium_access(message.from_user.id): 
@@ -563,6 +573,7 @@ async def start(client, message):
                 pass
 
         # Now, await the file details task
+        start_stage = "send_requested_file"
         files_ = await file_details_task
 
         if data.startswith("allfiles"):
@@ -727,8 +738,8 @@ async def start(client, message):
         return
     except StopPropagation:
         raise
-    except Exception as e:
-        logger.exception(f"Error In /start command - {e}")
+    except Exception:
+        logger.exception("[START] FAILED | stage=%s | user_id=%s | chat_id=%s", start_stage, user_id_for_log, message.chat.id)
         pass
     finally:
         if sticker:
