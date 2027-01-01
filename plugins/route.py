@@ -114,7 +114,7 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
     status = 200
 
     if range_header:
-        match = re.fullmatch(r"bytes=(\\d*)-(\\d*)", range_header.strip())
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
         if not match or "," in range_header or file_size <= 0:
             return web.Response(
                 status=416,
