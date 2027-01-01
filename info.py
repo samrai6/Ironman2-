@@ -222,7 +222,7 @@ FQDN = str(getenv('FQDN', BIND_ADRESS)) if not ON_HEROKU or getenv('FQDN') else 
 # Keep both buttons on the same host; do not allow a stale Koyeb PUBLIC_URL/WATCH_URL override.
 PUBLIC_URL = 'https://ironman2.onrender.com'
 URL = PUBLIC_URL.rstrip('/') + '/'
-WATCH_URL = URL
+WATCH_URL = URL + "watch/"
 
 SLEEP_THRESHOLD = int(environ.get('SLEEP_THRESHOLD', '60'))
 WORKERS = int(environ.get('WORKERS', '4'))
