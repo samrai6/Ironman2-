@@ -179,10 +179,22 @@
 
         @keyframes playerFloat {
             0%, 100% {
-                transform: perspective(1100px) translateY(0) rotateX(0deg);
+                transform: perspective(900px) translateY(0) rotateX(0deg) scale(1);
+                box-shadow:
+                    0 2px 0 rgba(233, 213, 255, 0.22),
+                    0 9px 0 rgba(76, 29, 149, 0.22),
+                    0 22px 42px rgba(0, 0, 0, 0.48),
+                    0 0 26px rgba(139, 92, 246, 0.18),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.24);
             }
             50% {
-                transform: perspective(1100px) translateY(-4px) rotateX(0.35deg);
+                transform: perspective(900px) translateY(-10px) rotateX(1.6deg) scale(1.012);
+                box-shadow:
+                    0 4px 0 rgba(233, 213, 255, 0.28),
+                    0 15px 0 rgba(76, 29, 149, 0.25),
+                    0 34px 58px rgba(0, 0, 0, 0.55),
+                    0 0 38px rgba(139, 92, 246, 0.30),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.28);
             }
         }
 
