@@ -415,131 +415,125 @@ async def qualities_cb_handler(client: Client, query: CallbackQuery):
 
 @Client.on_callback_query(filters.regex(r"^fq#"))
 async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
-    _, qual, req, key = query.data.split("#")
-    curr_time = datetime.now(pytz.timezone('Asia/Kolkata')).time()
-    search = FRESH.get(key)
-    if not search:
-        return await query.answer(script.OLD_ALRT_TXT.format(query.from_user.first_name), show_alert=True)
-    search = search.replace("_", " ")
-    baal = qual in search
-    if baal:
-        search = search.replace(qual, "")
-    else:
-        search = search
-    chat_id = query.message.chat.id
-    message = query.message
     try:
+        _, qual, req, key = query.data.split("#", 3)
         if int(req) not in [query.from_user.id, 0]:
-            return await query.answer(script.ALRT_TXT.format(query.from_user.first_name), show_alert=True)
-    except Exception:
-        pass
-    if qual != "homepage":
-        search = f"{search} {qual}"
-    BUTTONS[key] = search
-    files, offset, total_results = await get_search_results(chat_id, search, offset=0, filter=True)
-    if not files:
-        await query.answer("🚫 ɴᴏ ꜰɪʟᴇꜱ ᴡᴇʀᴇ ꜰᴏᴜɴᴅ 🚫", show_alert=1)
-        return
-    temp.GETALL[key] = files
-    settings = await get_settings(message.chat.id)
-    if settings.get('button'):
-        btn = [
-            [
-                InlineKeyboardButton(text=f"🔗 {get_size(file.file_size)} ≽ " + clean_filename(
-                    file.file_name), callback_data=f'file#{file.file_id}'),
-            ]
-            for file in files
-        ]
-        btn.insert(0,
-                   [
-                       InlineKeyboardButton(
-                           'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
-                       InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
-                       InlineKeyboardButton(
-                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
-                       ])
-        btn.insert(0, [
-                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
-                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
-                   ]
-                   )
-        btn.insert(0,
-                   [
-                       InlineKeyboardButton(
-                           "ʀᴇᴍᴏᴠᴇ ᴀᴅs", url=f"https://t.me/{temp.U_NAME}?start=premium", style=enums.ButtonStyle.PRIMARY),
-                       InlineKeyboardButton(
-                           "Sᴇɴᴅ Aʟʟ", callback_data=f"sendfiles#{key}", style=enums.ButtonStyle.SUCCESS)
-                   ])
-    else:
-        btn = []
-        btn.insert(0,
-                   [
-                       InlineKeyboardButton(
-                           'Qᴜᴀʟɪᴛʏ', callback_data=f"qualities#{req}#{key}"),
-                       InlineKeyboardButton(
-                           "Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req}#{key}"),
-                       InlineKeyboardButton(
-                           "Sᴇʀɪᴇs",  callback_data=f"series#{req}#{key}"),
-                       ])
-        btn.insert(0, [
-                           InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req}#{key}"),
-                       InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req}#{key}")
-                   ]
-                   )
-        btn.insert(0,
-                   [
-                       InlineKeyboardButton(
-                           "ʀᴇᴍᴏᴠᴇ ᴀᴅs", url=f"https://t.me/{temp.U_NAME}?start=premium", style=enums.ButtonStyle.PRIMARY),
-                       InlineKeyboardButton(
-                           "Sᴇɴᴅ Aʟʟ", callback_data=f"sendfiles#{key}", style=enums.ButtonStyle.SUCCESS)
-
-                   ])
-    if offset != "":
-        try:
-            if settings['max_btn']:
-                btn.append(
-
-                    [InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                        text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")]
-                )
-            else:
-                btn.append(
-
-                    [InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                        text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")]
-                )
-        except KeyError:
-            await save_group_settings(query.message.chat.id, 'max_btn', True)
-            btn.append(
-
-                [InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"), InlineKeyboardButton(
-                    text=f"1/{math.ceil(int(total_results)/10)}", callback_data="pages"), InlineKeyboardButton(text="ɴᴇxᴛ ⋟", callback_data=f"next_{req}_{key}_{n_offset}")]
+            return await query.answer(
+                script.ALRT_TXT.format(query.from_user.first_name),
+                show_alert=True
             )
-    else:
-        btn.append(
 
-            [InlineKeyboardButton(
-                text="↭ ɴᴏ ᴍᴏʀᴇ ᴘᴀɢᴇꜱ ᴀᴠᴀɪʟᴀʙʟᴇ ↭", callback_data="pages")]
+        original_search = FRESH.get(key)
+        if not original_search:
+            return await query.answer(
+                script.OLD_ALRT_TXT.format(query.from_user.first_name),
+                show_alert=True
+            )
+
+        # Remove any existing quality token case-insensitively before applying
+        # the newly selected quality. This avoids duplicate/conflicting tokens.
+        search = re.sub(
+            rf"(?i)(?<![A-Z0-9]){re.escape(qual)}(?![A-Z0-9])",
+            " ",
+            original_search
         )
-    if not settings["button"]:
-        cur_time = datetime.now(pytz.timezone('Asia/Kolkata')).time()
-        time_difference = timedelta(hours=cur_time.hour, minutes=cur_time.minute, seconds=(cur_time.second+(cur_time.microsecond/1000000))) - \
-            timedelta(hours=curr_time.hour, minutes=curr_time.minute, seconds=(
-                curr_time.second+(curr_time.microsecond/1000000)))
-        remaining_seconds = "{:.2f}".format(time_difference.total_seconds())
-        dreamx_title = clean_search_text(search)
-        cap = await get_cap(settings, remaining_seconds, files, query, total_results, dreamx_title, offset=1)
+        search = re.sub(r"\\s+", " ", search).strip()
+        if qual != "homepage":
+            search = f"{search} {qual.upper()}".strip()
+
+        files, offset, total_results = await get_search_results(
+            query.message.chat.id, search, offset=0, filter=True
+        )
+        if not files:
+            return await query.answer(
+                "🚫 No files found for this quality.",
+                show_alert=True
+            )
+
+        BUTTONS[key] = search
+        temp.GETALL[key] = files
+        settings = await get_settings(query.message.chat.id)
+        req_id = int(req)
+        btn = []
+        if settings.get("button"):
+            btn.extend([[
+                InlineKeyboardButton(
+                    text=f"🔗 {get_size(file.file_size)} ≽ " + clean_filename(file.file_name),
+                    callback_data=f"file#{file.file_id}"
+                )
+            ] for file in files])
+
+        btn.insert(0, [
+            InlineKeyboardButton("Qᴜᴀʟɪᴛʏ", callback_data=f"qualities#{req_id}#{key}"),
+            InlineKeyboardButton("Lᴀɴɢᴜᴀɢᴇ", callback_data=f"languages#{req_id}#{key}"),
+            InlineKeyboardButton("Sᴇʀɪᴇs", callback_data=f"series#{req_id}#{key}")
+        ])
+        btn.insert(0, [
+            InlineKeyboardButton("Yᴇᴀʀ", callback_data=f"years#{req_id}#{key}"),
+            InlineKeyboardButton("Eᴘɪsᴏᴅᴇ", callback_data=f"episodes#{req_id}#{key}")
+        ])
+        btn.insert(0, [
+            InlineKeyboardButton(
+                "ʀᴇᴍᴏᴠᴇ ᴀᴅs",
+                url=f"https://t.me/{temp.U_NAME}?start=premium",
+                style=enums.ButtonStyle.PRIMARY
+            ),
+            InlineKeyboardButton(
+                "Sᴇɴᴅ Aʟʟ",
+                callback_data=f"sendfiles#{key}",
+                style=enums.ButtonStyle.SUCCESS
+            )
+        ])
+
+        if offset != "":
+            page_size = 10 if settings.get("max_btn", True) else int(MAX_B_TN)
+            pages = max(1, math.ceil(int(total_results) / page_size))
+            btn.append([
+                InlineKeyboardButton("ᴘᴀɢᴇ", callback_data="pages"),
+                InlineKeyboardButton(f"1/{pages}", callback_data="pages"),
+                InlineKeyboardButton(
+                    "ɴᴇxᴛ ⋟",
+                    callback_data=f"next_{req_id}_{key}_{offset}"
+                )
+            ])
+        else:
+            btn.append([InlineKeyboardButton(
+                "↭ ɴᴏ ᴍᴏʀᴇ ᴘᴀɢᴇꜱ ᴀᴠᴀɪʟᴀʙʟᴇ ↭",
+                callback_data="pages"
+            )])
+
+        if not settings.get("button"):
+            started = datetime.now(pytz.timezone("Asia/Kolkata"))
+            elapsed = (datetime.now(pytz.timezone("Asia/Kolkata")) - started).total_seconds()
+            title = clean_search_text(search)
+            cap = await get_cap(
+                settings, f"{elapsed:.2f}", files, query,
+                total_results, title, offset=1
+            )
+            await query.message.edit_text(
+                text=cap,
+                reply_markup=InlineKeyboardMarkup(btn),
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+                parse_mode=enums.ParseMode.HTML
+            )
+        else:
+            await query.edit_message_reply_markup(
+                reply_markup=InlineKeyboardMarkup(btn)
+            )
+        await query.answer()
+
+    except (MessageNotModified, MessageIdInvalid):
+        await query.answer()
+    except Exception as e:
+        logging.exception("Quality filter failed: %s", e)
         try:
-            await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), link_preview_options=LinkPreviewOptions(is_disabled=True), parse_mode=enums.ParseMode.HTML)
-        except (MessageNotModified, MessageIdInvalid):
+            await query.answer(
+                "Quality filter error. Please try again.",
+                show_alert=True
+            )
+        except Exception:
             pass
-    else:
-        try:
-            await query.edit_message_reply_markup(reply_markup=InlineKeyboardMarkup(btn))
-        except (MessageNotModified, MessageIdInvalid):
-            pass
-    await query.answer()
+
 
 # languages
 
