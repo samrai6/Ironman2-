@@ -1540,6 +1540,107 @@
             .actions .btn, .mobile-menu { transition: none; }
         }
 
+
+        /* SKR UPDATES 10/10 finishing pass — preserve existing layout and behavior */
+        :root {
+            --skr-bg: #050817;
+            --skr-card: #10182D;
+            --skr-gold: #FFC928;
+            --skr-purple: #8755FF;
+            --skr-text: #F5F5FF;
+        }
+        body {
+            color: var(--skr-text);
+            background:
+                radial-gradient(ellipse at 50% -16%, rgba(135,85,255,.13), transparent 54%),
+                linear-gradient(180deg, #050817 0%, #080d1d 58%, #050817 100%);
+        }
+        .header {
+            background: rgba(5,8,23,.92);
+            border-color: rgba(135,85,255,.22);
+            box-shadow: 0 10px 28px rgba(0,0,0,.32), 0 0 20px rgba(135,85,255,.08);
+        }
+        .player-wrapper {
+            border-radius: 20px;
+            border-color: rgba(135,85,255,.34);
+            box-shadow: 0 18px 42px rgba(0,0,0,.42), 0 0 24px rgba(135,85,255,.14);
+            overflow: hidden;
+        }
+        .video-container { border-radius: inherit; overflow: hidden; }
+        .plyr {
+            --plyr-color-main: #8755FF;
+            --plyr-range-fill-background: #FFC928;
+            --plyr-video-control-color: #F5F5FF;
+            --plyr-video-control-color-hover: #FFC928;
+            border-radius: inherit;
+        }
+        .plyr__control--overlaid {
+            background: #8755FF;
+            border: 1px solid rgba(255,255,255,.18);
+            box-shadow: 0 0 24px rgba(135,85,255,.32);
+        }
+        .plyr__control--overlaid:hover { background: #7542f0; }
+        .info-card {
+            background: linear-gradient(145deg, rgba(16,24,45,.96), rgba(10,16,34,.96));
+            border-color: rgba(135,85,255,.22);
+            border-radius: 20px;
+            box-shadow: 0 14px 34px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.045);
+        }
+        .content-data {
+            background: linear-gradient(135deg, rgba(135,85,255,.12), rgba(16,24,45,.94) 58%, rgba(135,85,255,.06));
+            border-color: rgba(135,85,255,.24);
+            border-radius: 16px;
+        }
+        .content-data-facts { grid-template-columns: repeat(3, minmax(0,1fr)); }
+        .content-data-fact { display: flex; flex-direction: column; justify-content: center; gap: .42rem; }
+        .content-data-label { color: #c7b8ff; }
+        .content-data-value { color: #F5F5FF; overflow-wrap: anywhere; }
+        .actions { gap: .75rem; }
+        .actions .btn {
+            min-height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #121d35, #0d162b);
+            border-color: rgba(135,85,255,.17);
+            color: #F5F5FF;
+        }
+        .actions .btn-primary {
+            background: linear-gradient(135deg, #ffe38a 0%, #FFC928 52%, #e9a900 100%);
+            color: #241803;
+            border-color: rgba(255,232,160,.8);
+        }
+        .actions .btn-primary:hover {
+            background: linear-gradient(135deg, #ffebad 0%, #ffd34d 52%, #f0b514 100%);
+        }
+        .dropdown-menu, .player-link {
+            background-color: #10182D;
+            border-color: rgba(135,85,255,.20);
+        }
+        .card {
+            background: linear-gradient(145deg, #121c34, #10182D);
+            border-color: rgba(135,85,255,.16);
+        }
+        .section-header { margin-bottom: 1.25rem; }
+        @media (max-width: 768px) {
+            .player-wrapper { border-radius: 18px; }
+            .info-card { border-radius: 17px; }
+            .actions { gap: .6rem; }
+            .actions .btn { min-height: 46px; }
+        }
+        @media (max-width: 380px) {
+            .content-data-fact { padding-left: .08rem; padding-right: .08rem; }
+            .content-data-value { font-size: .68rem; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .player-wrapper, .info-card, .content-data, .actions .btn, .card {
+                transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+            }
+            .info-card:hover { border-color: rgba(135,85,255,.34); }
+        }
+
     </style>
 </head>
 
