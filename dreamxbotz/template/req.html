@@ -2142,6 +2142,27 @@
         .plyr__control--overlaid svg path {
             fill: currentColor !important;
         }
+
+        /* Center play overlay: keep the gold icon, remove the white button background */
+        .plyr__control--overlaid {
+            color: #FFD76A !important;
+            background: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+        }
+        .plyr__control--overlaid:hover,
+        .plyr__control--overlaid:focus {
+            background: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+        .plyr__control--overlaid svg {
+            color: #FFD76A !important;
+            fill: #FFD76A !important;
+        }
 </style>
 </head>
 
