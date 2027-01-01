@@ -28,9 +28,8 @@ class dreamcinezoneXBot(Client):
             api_hash=API_HASH,
             bot_token=BOT_TOKEN,
             workers=60,
-            # Plugins are loaded manually in bot.py after the Telegram
-            # client starts. Disable Pyrogram's second, automatic loader.
-            plugins=None,
+            # Register @Client.on_message handlers through Kurigram Smart Plugins.
+            plugins=dict(root="plugins", exclude=["monkey_patch"]),
             sleep_threshold=5,
         )
 
