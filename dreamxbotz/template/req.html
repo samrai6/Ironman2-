@@ -1864,7 +1864,7 @@
             const raw = title.textContent.trim();
             const languages = ["Kannada", "Hindi", "English", "Tamil", "Telugu", "Malayalam", "Bengali", "Marathi", "Punjabi", "Japanese", "Korean"];
             const language = languages.find((name) => new RegExp("\\b" + name + "\\b", "i").test(raw)) || "Not specified";
-            const size = (raw.match(/\b\d+(?:\.\d+)?\s?(?:GB|MB)\b/i) || [])[0] || "Not specified";
+            const parsedSize = (raw.match(/\b\d+(?:\.\d+)?\s?(?:GB|MB)\b/i) || [])[0] || "Loading…";
             const durationText = () => {
                 if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return "Loading video info…";
                 const total = Math.floor(video.duration / 60);
@@ -1884,20 +1884,9 @@
             heading.append(headingText, status);
             target.appendChild(heading);
 
-            const fileRow = document.createElement("div");
-            fileRow.className = "content-data-row";
-            const fileKey = document.createElement("span");
-            fileKey.className = "content-data-label";
-            fileKey.textContent = "File name";
-            const fileValue = document.createElement("span");
-            fileValue.className = "content-data-value";
-            fileValue.textContent = raw;
-            fileRow.append(fileKey, fileValue);
-            target.appendChild(fileRow);
-
             const facts = document.createElement("div");
             facts.className = "content-data-facts";
-            [["Size", size], ["Language", language], ["Duration", durationText()]].forEach(([label, value]) => {
+            [["Size", parsedSize], ["Language", language], ["Duration", durationText()]].forEach(([label, value]) => {
                 const item = document.createElement("div");
                 item.className = "content-data-fact";
                 const key = document.createElement("span");
@@ -1910,6 +1899,32 @@
                 facts.appendChild(item);
             });
             target.appendChild(facts);
+
+            const sizeValue = facts.querySelector(".content-data-fact:first-child .content-data-value");
+            if (sizeValue && parsedSize === "Loading…") {
+                const mediaUrl = video && (video.currentSrc || video.querySelector("source")?.src);
+                if (mediaUrl) {
+                    fetch(mediaUrl, { headers: { Range: "bytes=0-0" } })
+                        .then((response) => {
+                            const contentRange = response.headers.get("content-range") || "";
+                            const match = contentRange.match(/\/(\d+)$/);
+                            const contentLength = response.headers.get("content-length");
+                            const bytes = match ? Number(match[1]) : (response.status === 200 && contentLength ? Number(contentLength) : 0);
+                            if (bytes > 0) {
+                                const mb = bytes / (1024 * 1024);
+                                sizeValue.textContent = mb >= 1024
+                                    ? (mb / 1024).toFixed(2) + " GB"
+                                    : mb.toFixed(1) + " MB";
+                            } else {
+                                sizeValue.textContent = "Unavailable";
+                            }
+                            if (response.body) response.body.cancel().catch(() => {});
+                        })
+                        .catch(() => { sizeValue.textContent = "Unavailable"; });
+                } else {
+                    sizeValue.textContent = "Unavailable";
+                }
+            }
 
             if (video) {
                 video.addEventListener("loadedmetadata", () => {
