@@ -32,9 +32,6 @@ class dreamcinezoneXBot(Client):
             # client starts. Disable Pyrogram's second, automatic loader.
             plugins=None,
             sleep_threshold=5,
-            connection_retries=3,
-            retry_delay=2,
-            connect_timeout=20,
         )
 
     async def iter_messages(
