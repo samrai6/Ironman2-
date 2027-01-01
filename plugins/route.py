@@ -185,7 +185,7 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
     resp_headers = {
         "Content-Type": mime_type,
         "Content-Length": str(req_length),
-        "Content-Disposition": f'inline; filename="{file_name}"',
+        "Content-Disposition": f'{"attachment" if request.rel_url.query.get("download") == "1" else "inline"}; filename="{file_name}"',
         "Accept-Ranges": "bytes",
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
