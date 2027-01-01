@@ -218,18 +218,11 @@ else:
 BIND_ADRESS = str(getenv('WEB_SERVER_BIND_ADDRESS', '0.0.0.0'))
 FQDN = str(getenv('FQDN', BIND_ADRESS)) if not ON_HEROKU or getenv('FQDN') else APP_NAME+'.herokuapp.com'
 
-# Public HTTPS base URL used for pings and generated links.
-# Render exposes RENDER_EXTERNAL_URL; use the known service URL as a safe
-# fallback so the container bind address (0.0.0.0) is never used as a host.
-PUBLIC_URL = str(
-    getenv('PUBLIC_URL')
-    or getenv('RENDER_EXTERNAL_URL')
-    or 'https://ironman2.onrender.com'
-).strip()
+# Single Render HTTPS base URL for both Fast Download and Watch Online.
+# Keep both buttons on the same host; do not allow a stale Koyeb PUBLIC_URL/WATCH_URL override.
+PUBLIC_URL = 'https://ironman2.onrender.com'
 URL = PUBLIC_URL.rstrip('/') + '/'
-
-# Dedicated host for Watch Online links; Fast Download continues using URL.
-WATCH_URL = str(getenv('WATCH_URL', 'https://ironman2.onrender.com')).strip().rstrip('/') + '/'
+WATCH_URL = URL
 
 SLEEP_THRESHOLD = int(environ.get('SLEEP_THRESHOLD', '60'))
 WORKERS = int(environ.get('WORKERS', '4'))
